@@ -1,0 +1,2 @@
+# Only needed for production deployment; local authorization and tests use stdlib.
+gunicorn>=23,<25

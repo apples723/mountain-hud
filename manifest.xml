@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<iq:manifest xmlns:iq="http://www.garmin.com/xml/connectiq"
+             version="3">
+
+    <iq:application
+        id="e8e7e1361c934422a9266c307fb6c257"
+        type="watch-app"
+        name="@Strings.AppName"
+        entry="MountainHudApp"
+        launcherIcon="@Drawables.LauncherIcon"
+        minApiLevel="3.1.0">
+
+        <iq:products>
+            <iq:product id="vivoactive3"/>
+            <iq:product id="vivoactive3m"/>
+        </iq:products>
+
+        <iq:permissions>
+            <iq:uses-permission id="Positioning"/>
+            <iq:uses-permission id="Communications"/>
+        </iq:permissions>
+
+        <iq:languages>
+            <iq:language>eng</iq:language>
+        </iq:languages>
+
+    </iq:application>
+
+</iq:manifest>

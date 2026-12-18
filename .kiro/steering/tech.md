@@ -1,0 +1,60 @@
+# Technology
+
+## Stack
+
+- Garmin Connect IQ watch app written in Monkey C, requiring API 3.1.0.
+- `monkey.jungle` maps `manifest.xml`, `source/`, and `resources/` into the build.
+- Positioning supplies continuous GPS data. Communications uses Garmin's phone-backed HTTPS path for Open-Meteo and the optional Spotify bridge.
+- The bridge is a Python 3.10+ standard-library WSGI application. Gunicorn is its only production dependency.
+- Bridge tests use `unittest` and mock Spotify; there is no Monkey C automated test suite.
+
+## Build and test commands
+
+Run Garmin commands from the repository root after installing the Connect IQ SDK and both relevant device profiles. Keep the signing key outside the repository.
+
+```bash
+export PATH="/absolute/path/to/connectiq-sdk/bin:$PATH"
+export GARMIN_KEY="/absolute/path/to/developer_key.der"
+./build.sh vivoactive3
+./build.sh vivoactive3m
+```
+
+`build.sh` accepts only those two device IDs, allows `MONKEYC` to override the compiler executable, and writes `bin/MountainHUD-<target>.prg`. The VS Code alternatives are **Run Without Debugging** for a simulator and **Monkey C: Build for Device** for a signed physical-device build.
+
+Run the bridge tests from the repository root:
+
+```bash
+cd spotify-bridge && python3 -m unittest -v
+```
+
+The six tests cover bearer authentication, an accepted command, unknown commands, rate limiting, GET rejection, and propagation of an upstream 403. They do not call Spotify or test watch-to-phone networking, OAuth, TLS, or deployment.
+
+For local bridge smoke testing, export all required environment variables and run `python3 app.py` inside `spotify-bridge/`. It binds to `127.0.0.1:8787` and is not a production server. The documented production process is:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+gunicorn --workers 1 --threads 2 --bind 127.0.0.1:8787 'app:create_app()'
+```
+
+Use one worker because locking, rate limiting, and access-token caching are process-local. Put the service behind a trusted HTTPS reverse proxy reachable from the paired phone's network; never expose the plain HTTP backend publicly.
+
+## Configuration and secrets
+
+- Watch configuration is compile-time in `source/Config.mc`; changes require rebuilding and sideloading.
+- `.env.example` documents `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `HUD_BRIDGE_TOKEN`, and `TOKEN_FILE`. The code does not load `.env`; export values or inject them through the process manager.
+- `HUD_BRIDGE_TOKEN` must contain at least 32 characters. Use a strong random value.
+- Keep `.env`, `tokens.json`, developer keys, Spotify secrets, and real tokens out of Git and logs. The existing `.gitignore` excludes these common local files.
+- Never read, print, copy, or commit `developer_key`, real `.env` files, token files, private keys, or authorization headers.
+- `authorize.py` uses `http://127.0.0.1:8888/callback`, requests only `user-modify-playback-state`, and writes the refresh token to `TOKEN_FILE` with mode `0600`.
+
+## Deployment and validation
+
+A physical-device release is a signed PRG copied to `GARMIN/APPS/`. Build for the exact device ID and preserve the signing key across updates. The original `vivoactive3` has passed build, sideload, and launch; do not represent `vivoactive3m`, all dashboard behavior, or Spotify as validated.
+
+For Garmin changes, validate both target builds when the SDK and profiles are available, then exercise the relevant simulator and physical-device flows. Check GPS acquisition and loss, heading suppression below 2 m/s, elevation quality, phone disconnect/reconnect, weather caching and staleness, touch regions, themes, charging, and 240×240 readability.
+
+For bridge changes, run the unit tests and test through the deployed HTTPS endpoint without logging secrets. End-to-end Spotify validation must include watch, phone-backed networking, TLS bridge, OAuth refresh, Premium account, active playback device, error responses, and automatic exit from the music screen when the motion gate closes.
+
+Follow the existing direct style: small Monkey C classes with most behavior in `MountainHudView`, compile-time constants in `HudConfig`, standard-library Python, JSON responses, narrow allowed command paths, and no unrelated dependencies or persistence.

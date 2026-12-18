@@ -1,0 +1,35 @@
+# Repository structure
+
+## Garmin application
+
+- `manifest.xml`: Connect IQ application metadata, API floor, entry point, device products, language, and Positioning/Communications permissions. Change device support or permissions here.
+- `monkey.jungle`: Compiler paths for the manifest, Monkey C source, and resources.
+- `build.sh`: CLI build entry point. It validates `vivoactive3` and `vivoactive3m`, requires `GARMIN_KEY`, and writes signed PRGs under `bin/`.
+- `source/MountainHudApp.mc`: Application entry class and input delegate. Put top-level view creation and button/tap routing here.
+- `source/Config.mc`: Compile-time weather intervals, weather enablement, bridge URL, and bridge bearer token. Do not commit real token values.
+- `source/MountainHudView.mc`: Runtime state and behavior: GPS lifecycle, one-second timer, weather requests, fixed-coordinate dashboard drawing, themes, motion-gated music screen, and bridge requests. Dashboard or interaction changes belong here.
+- `resources/strings/strings.xml`: Application name resource.
+- `resources/drawables/drawables.xml`: Drawable declarations.
+- `resources/drawables/launcher_icon.png`: MountainHUD launcher icon.
+- `bin/`: Ignored generated PRGs. Do not treat existing artifacts as evidence of source revision, SDK, target profile, or signing provenance.
+
+The UI has no XML layouts or per-device resource variants. Both targets use imperative fixed coordinates for a 240×240 screen.
+
+## Spotify bridge
+
+- `spotify-bridge/app.py`: Command-only WSGI service, Spotify token refresh and command client, bearer authentication, serialization, rate limiting, and local development server. Put bridge API or Spotify command behavior here.
+- `spotify-bridge/authorize.py`: One-time localhost OAuth authorization flow and refresh-token file creation. Put authorization-flow changes here.
+- `spotify-bridge/test_app.py`: `unittest` coverage for WSGI request handling with a mocked Spotify client. Add bridge request-behavior tests here.
+- `spotify-bridge/requirements.txt`: Production-only Gunicorn dependency.
+- `spotify-bridge/.env.example`: Placeholder names for required environment configuration. Keep placeholders only; real values belong outside Git.
+
+## Project documentation and local files
+
+- `README.md`: User-facing setup, build, sideload, usage, privacy, bridge deployment, and known validation status.
+- `.kiro/steering/product.md`: Product purpose, behavior, constraints, and verified status.
+- `.kiro/steering/tech.md`: Stack, commands, security rules, deployment assumptions, and validation expectations.
+- `.kiro/steering/structure.md`: This file; use it to locate responsibilities before editing.
+- `.agents/tasks/mountainhud-project-overview.md`: Detailed repository investigation and evidence summary. Recheck live source before relying on it after future changes.
+- `.gitignore`: Generated build output, signing keys, Python environments/cache, `.env`, and `tokens.json` exclusions.
+
+Keep Garmin behavior in `source/`, display assets and user-visible resource strings in `resources/`, bridge runtime and tests in `spotify-bridge/`, and user instructions in `README.md`. Do not add secrets or generated PRGs to documentation or source control.
