@@ -30,16 +30,17 @@ class TripB {
 
     function valid(r) {
         return r instanceof Lang.Dictionary && r["version"] instanceof Lang.Number && r["version"] == 1 &&
-            finite(r["distance_m"]) && r["distance_m"] >= 0 &&
-            finite(r["climb_m"]) && r["climb_m"] >= 0 &&
-            r["active_s"] instanceof Lang.Number && r["active_s"] >= 0 &&
-            r.hasKey("max_elevation_m") && (r["max_elevation_m"] == null || finite(r["max_elevation_m"]));
+            finite(r["distance_m"]) && r["distance_m"] >= 0 && r["distance_m"] <= 1000000000 &&
+            finite(r["climb_m"]) && r["climb_m"] >= 0 && r["climb_m"] <= 500000000 &&
+            r["active_s"] instanceof Lang.Number && r["active_s"] >= 0 && r["active_s"] <= 1000000000 &&
+            r.hasKey("max_elevation_m") && (r["max_elevation_m"] == null ||
+                (finite(r["max_elevation_m"]) && r["max_elevation_m"] >= -1000 && r["max_elevation_m"] <= 20000));
     }
 
     function restore() {
         try {
             var r = Storage.getValue("trip_b");
-            if (valid(r)) {
+            if (r instanceof Lang.Dictionary && valid(r)) {
                 distance += r["distance_m"];
                 _climbDistance += r["distance_m"];
                 climb += r["climb_m"];
@@ -51,6 +52,10 @@ class TripB {
         } catch (e) {
             saveError = true;
         }
+    }
+
+    function started() {
+        return _clockAt != null || _seconds > 0 || distance > 0.0 || climb > 0.0 || maximum != null;
     }
 
     function startClock() {
@@ -101,19 +106,20 @@ class TripB {
         }
     }
 
-    function reset() {
+    // Without a fresh usable fix the clock waits for the next one.
+    function reset(startNow) {
         distance = 0.0d;
         climb = 0.0d;
         maximum = null;
         _seconds = 0;
         _fractionMs = 0;
-        _clockAt = System.getTimer();
+        _clockAt = startNow ? System.getTimer() : null;
         _climbAlt = null;
         _climbDistance = 0.0d;
         _distanceReady = false;
         _restorePending = false;
         _dirty = true;
-        checkpoint(_clockAt);
+        checkpoint(System.getTimer());
     }
 
     // A reset between shared anchors must not credit the crossing segment.
