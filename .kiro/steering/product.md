@@ -45,4 +45,4 @@ The app exposes controls only with a fresh GPS fix and speed below 0.5 m/s, and 
 
 ## Verified status
 
-The Garmin app has been successfully built, sideloaded, and launched on a physical original vívoactive 3 (`vivoactive3`). This confirms basic build and launch on that model only. The Trip A/B changes compile for both targets with SDK 9.3.1 but have not been run in a simulator or on a device. Full dashboard behavior, vívoactive 3 Music (`vivoactive3m`) compatibility, and the end-to-end Spotify integration remain unconfirmed.
+A prior release launched on a physical original vívoactive 3 (`vivoactive3`). SDK 9.3.1 builds of the Trip Summary fix passed face-tap switching and separate reset cancel/confirm checks on both target profiles in the SDK 9.3.0 simulator. Cancel preserved nonzero distance; confirm cleared only Trip B. See the simulator procedure in `README.md`. These gestures have not been tested on a physical watch. Trip B restore across restarts, full dashboard behavior, physical vívoactive 3 Music compatibility, and end-to-end Spotify remain unconfirmed.
