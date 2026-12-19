@@ -1,6 +1,8 @@
-# MountainHUD — Garmin vívoactive 3 automotive auxiliary display
+# MountainHUD for Garmin vívoactive 3
 
-A personal 240×240 Connect IQ device app targeting API 3.1 and both the original vívoactive 3 (`vivoactive3`) and vívoactive 3 Music (`vivoactive3m`). No AWS, mobile companion application, Garmin Store publication, or workout recording is necessary for the GPS/weather dashboard.
+MountainHUD turns a vívoactive 3 (`vivoactive3`) or vívoactive 3 Music (`vivoactive3m`) into a 240×240 automotive display for GPS speed, course, elevation, and weather. It targets Connect IQ API 3.1 and does not record workouts.
+
+**Trip controls:** From the dashboard, swipe down to Trip Summary. Tap the face to switch between the current session (A) and saved totals (B). Both keep counting regardless of which one you view. See [Trip A and Trip B](#trip-a-and-trip-b) for timing and reset controls, or the [changelog](CHANGELOG.md) for changes since v0.1.0.
 
 ## Features and design
 
@@ -151,16 +153,7 @@ Rebuild and sideload. Use music controls only when safely parked. The dashboard 
 
 ### Check Trip Summary screen presses in the simulator
 
-Run the app as described under **Build and simulate**, once per watch model. Leave Spotify unconfigured. Use disposable simulator trip data: the confirmation step clears Trip B.
-
-1. Drag **down** on the dashboard face. Check for `TRIP A DISTANCE`. Click the center of the **face** once: the title should change to `TRIP B DISTANCE` without changing the theme or leaving the page. Click again for A, then again for B.
-2. In **Settings > Set GPS Quality**, select **Usable**. Open **Simulation > Activity Data**, select **Data Simulation** and press the play triangle. Let distance accumulate (about a minute), then pause playback, close the dialog and wait 10 seconds for the fix to go stale. Note the nonzero Trip B distance.
-3. Hold the center of the face for about a second and release. `RESET TRIP B?` should remain on screen. Within 10 seconds, click **above** the confirmation box. Check that B is still selected and its distance is unchanged.
-4. Hold and release again, then click **inside** `TAP TO CONFIRM`. B should now show `--` for distance with no fresh fix. Click once more: A should still show its accumulated distance. Drag **up** to return to the dashboard.
-
-Both device profiles map a face tap to `onSelect` and a hold to `onMenu`. Garmin's [BehaviorDelegate documentation](https://developer.garmin.com/connect-iq/api-docs/Toybox/WatchUi/BehaviorDelegate.html) explains that returning `true` suppresses the corresponding raw input. Previously `onSelect` changed the theme or opened Spotify before `onTap` could see the coordinates. It now returns `false` so `onTap` handles the press once.
-
-The SDK 9.3.1 builds passed this check in the SDK 9.3.0 simulator for both `vivoactive3` (API 3.1.6) and `vivoactive3m` (API 3.2.0). The outside tap preserved 0.3 mi and 0.4 mi respectively; the inside tap cleared B without clearing A. The simulated side button did not change the selected trip or theme. These checks did not test either physical watch, restoring Trip B after a restart, recovery from a save error, or live Spotify controls.
+Both target simulators passed A/B switching and the two-step Trip B reset: tapping outside the box kept the recorded distance; tapping inside cleared B and left A intact. The [simulator procedure and results](docs/trip-summary-check.md) show how to repeat the check. This does not verify physical-watch gestures, restore after a restart, or save-error recovery.
 
 ### Other checks
 

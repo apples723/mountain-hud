@@ -26,7 +26,9 @@ Weather is optional and enabled at compile time. It sends latitude and longitude
 
 ## Trip summary
 
-The Trip Summary page shows Trip A (memory-only, no reset) or Trip B (persisted aggregates). A tap on that page toggles A/B and does not change the theme. Touch-and-hold or Menu on Trip B opens a reset confirmation, and a tap inside `TAP TO CONFIRM` resets it. Back, a page change, an outside tap, or 10 seconds cancels. The Trip B clock runs only while the app is visible after the first usable fix. A failed save shows `TRIP B SAVE ERROR` on the selected Trip B summary. The Road Grade page climb column follows the selected trip.
+Swipe up through Dashboard, GPS Heading, Road Grade, and Trip Summary; swipe down to go backward. From the dashboard, one downward swipe reaches Trip Summary. Both trips accumulate regardless of which one is visible. Trip A is selected at launch and has no reset control.
+
+One face tap on Trip Summary switches A/B without changing the theme or opening Spotify. The side button is not the trip switch. Hold the Trip B summary (Menu behavior) and release to open `RESET TRIP B?`. Only a separate tap inside `TAP TO CONFIRM` clears B. Back, a page change, an outside tap, or 10 seconds cancels. The Trip B clock runs only while the app is visible after the first usable fix. A failed save shows `TRIP B SAVE ERROR` on the selected Trip B summary. The Road Grade page climb column follows the selected trip.
 
 ## Optional Spotify controls
 
@@ -45,4 +47,4 @@ The app exposes controls only with a fresh GPS fix and speed below 0.5 m/s, and 
 
 ## Verified status
 
-A prior release launched on a physical original vívoactive 3 (`vivoactive3`). SDK 9.3.1 builds of the Trip Summary fix passed face-tap switching and separate reset cancel/confirm checks on both target profiles in the SDK 9.3.0 simulator. Cancel preserved nonzero distance; confirm cleared only Trip B. See the simulator procedure in `README.md`. These gestures have not been tested on a physical watch. Trip B restore across restarts, full dashboard behavior, physical vívoactive 3 Music compatibility, and end-to-end Spotify remain unconfirmed.
+An earlier build launched on a physical original vívoactive 3 (`vivoactive3`). SDK 9.3.1 builds of the Trip Summary fix passed the [face-tap and reset check](../../docs/trip-summary-check.md) on both target profiles in the SDK 9.3.0 simulator. Cancel preserved nonzero distance; confirm cleared only Trip B. The user also confirmed that screen presses work, without specifying a device model. Trip B restore across restarts, full dashboard behavior, physical vívoactive 3 Music compatibility, and end-to-end Spotify remain unconfirmed.

@@ -49,9 +49,15 @@ Use one worker because locking, rate limiting, and access-token caching are proc
 - Never read, print, copy, or commit `developer_key`, real `.env` files, token files, private keys, or authorization headers.
 - `authorize.py` uses `http://127.0.0.1:8888/callback`, requests only `user-modify-playback-state`, and writes the refresh token to `TOKEN_FILE` with mode `0600`.
 
+## Watch input and storage
+
+Both target profiles map a face tap to Select before dispatching the raw tap. Keep `MountainHudDelegate.onSelect()` returning `false`: handling Select suppresses `onTap()` and loses the coordinates needed to switch trips and confirm or cancel a reset. Route coordinates to `MountainHudView.tap()` once. When changing input, run the [Trip Summary simulator check](../../docs/trip-summary-check.md) on both profiles using the face, not a direct call to the view.
+
+`TripB` owns the versioned `trip_b` dictionary in `Application.Storage`. It stores `version`, `distance_m`, `active_s`, `climb_m`, and nullable `max_elevation_m`. Keep GPS anchors and the selected trip out of this record. A reset checkpoints B immediately and leaves A alone.
+
 ## Deployment and validation
 
-A physical-device release is a signed PRG copied to `GARMIN/APPS/`. Build for the exact device ID and preserve the signing key across updates. The original `vivoactive3` has passed build, sideload, and launch; do not represent `vivoactive3m`, all dashboard behavior, or Spotify as validated.
+A physical-device release is a signed PRG copied to `GARMIN/APPS/`. Build for the exact device ID and preserve the signing key across updates. An earlier build was sideloaded and launched on an original `vivoactive3`. The Trip Summary input checks passed on both simulators; that evidence does not establish physical `vivoactive3m` compatibility or end-to-end Spotify operation.
 
 For Garmin changes, validate both target builds when the SDK and profiles are available, then exercise the relevant simulator and physical-device flows. Check GPS acquisition and loss, heading suppression below 2 m/s, elevation quality, phone disconnect/reconnect, weather caching and staleness, touch regions, themes, charging, and 240×240 readability.
 
