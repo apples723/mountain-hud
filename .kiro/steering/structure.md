@@ -8,6 +8,7 @@
 - `source/MountainHudApp.mc`: Application entry class and input delegate. Put top-level view creation and button/tap routing here.
 - `source/Config.mc`: Compile-time weather intervals, weather enablement, bridge URL, and bridge bearer token. Do not commit real token values.
 - `source/MountainHudView.mc`: Runtime state and behavior: GPS lifecycle, one-second timer, weather requests, fixed-coordinate dashboard drawing, themes, motion-gated music screen, and bridge requests. Dashboard or interaction changes belong here.
+- `source/TripB.mc`: Trip B persistence and accumulation (totals, active-time clock, 60 second checkpoint, reset). The view owns GPS samples and feeds Trip B distance and altitude.
 - `resources/strings/strings.xml`: Application name resource.
 - `resources/drawables/drawables.xml`: Drawable declarations.
 - `resources/drawables/launcher_icon.png`: MountainHUD launcher icon.

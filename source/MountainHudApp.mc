@@ -25,18 +25,11 @@ class MountainHudDelegate extends WatchUi.BehaviorDelegate {
         _view = view;
     }
     function onSelect() {
-        // On Summary the raw event distinguishes touch from hardware Enter.
-        if (_view.isTripPage()) { return false; }
+        _view.cancelReset();
         _view.togglePage();
         return true;
     }
-    function onKey(event) {
-        if (_view.isTripPage() && event.getKey() == WatchUi.KEY_ENTER) {
-            _view.togglePage();
-            return true;
-        }
-        return false;
-    }
+    function onMenu() { return _view.menuTrip(); }
     function onHold(event) { return _view.holdTrip(); }
     function onRelease(event) { return _view.releaseTrip(); }
     function onNextPage() {

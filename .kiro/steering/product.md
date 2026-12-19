@@ -9,7 +9,7 @@ The manifest targets:
 - Original vívoactive 3: `vivoactive3`
 - vívoactive 3 Music: `vivoactive3m`
 
-The app requests only Positioning and Communications permissions. It does not record workouts, log routes, or persist dashboard data.
+The app requests only Positioning and Communications permissions. It does not record workouts, log routes, or store coordinates. The only data it persists is the Trip B running totals (distance, active seconds, climb, and maximum elevation) in `Application.Storage` under `trip_b`.
 
 ## Core dashboard
 
@@ -24,6 +24,10 @@ The main screen shows:
 
 Weather is optional and enabled at compile time. It sends latitude and longitude rounded to four decimal places to Open-Meteo, refreshes after 15 minutes on success, and retries no faster than every 60 seconds. It is a model estimate, not a vehicle temperature sensor.
 
+## Trip summary
+
+The Trip Summary page shows Trip A (memory-only, no reset) or Trip B (persisted aggregates). A tap on that page toggles A/B and does not change the theme. Touch-and-hold or Menu on Trip B opens a reset confirmation, and a tap inside `TAP TO CONFIRM` resets it. Back, a page change, an outside tap, or 10 seconds cancels. The Trip B clock runs only while the app is visible after the first usable fix. A failed save shows `TRIP B SAVE ERROR` on the selected Trip B summary. The Road Grade page climb column follows the selected trip.
+
 ## Optional Spotify controls
 
 A second screen can send previous, next, play, and pause commands through a separately deployed Python HTTPS bridge to Spotify. This feature is disabled by default because `MUSIC_URL` and `MUSIC_TOKEN` are empty. It requires a paired phone with internet access, a private bridge deployment, Spotify Premium, and an active Spotify playback device.
@@ -33,7 +37,7 @@ The app exposes controls only with a fresh GPS fix and speed below 0.5 m/s, and 
 ## Safety and privacy
 
 - Treat course, elevation, and weather as informational. Test mounting outside driver sightlines and airbag deployment areas.
-- The app keeps GPS, weather, theme, page, and music state only in memory while it runs.
+- The app keeps GPS, weather, theme, page, music, and Trip A state only in memory while it runs. The exception is Trip B aggregates, which are saved about every 60 seconds and when the app is hidden or stopped, and restored on launch. No coordinates, routes, or samples are stored.
 - Disable weather with `WEATHER_ENABLED = false` in `source/Config.mc` if coordinates must not be sent to Open-Meteo.
 - Spotify receives commands but no location from the bridge.
 - Keep Spotify client secrets and refresh tokens on the bridge host. Never put them in Monkey C or Git.
@@ -41,4 +45,4 @@ The app exposes controls only with a fresh GPS fix and speed below 0.5 m/s, and 
 
 ## Verified status
 
-The Garmin app has been successfully built, sideloaded, and launched on a physical original vívoactive 3 (`vivoactive3`). This confirms basic build and launch on that model only. Full dashboard behavior, vívoactive 3 Music (`vivoactive3m`) compatibility, and the end-to-end Spotify integration remain unconfirmed.
+The Garmin app has been successfully built, sideloaded, and launched on a physical original vívoactive 3 (`vivoactive3`). This confirms basic build and launch on that model only. The Trip A/B changes compile for both targets with SDK 9.3.1 but have not been run in a simulator or on a device. Full dashboard behavior, vívoactive 3 Music (`vivoactive3m`) compatibility, and the end-to-end Spotify integration remain unconfirmed.

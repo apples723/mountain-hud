@@ -6,12 +6,12 @@ A personal 240×240 Connect IQ device app targeting API 3.1 and both the origina
 
 - Live GPS speed in mph while the position fix is fresh; unavailable or stale speed is shown as `--`.
 - Live GPS course over ground: 16 compass directions and degrees referenced to true north. Below 2 m/s (~4.5 mph) course is intentionally hidden; this is not a magnetic compass. GPS position fixes are aged out after eight seconds.
-- Three additional data pages show GPS heading and status, filtered road grade/climbing, and an in-memory trip summary. The three position dots appear only on these added pages and do not include the dashboard or Spotify.
+- Three additional data pages show GPS heading and status, filtered road grade/climbing, and a trip summary that shows Trip A or Trip B. The three position dots appear only on these added pages and do not include the dashboard or Spotify.
 - GPS elevation in feet (only with a usable three-dimensional fix). Not a calibrated barometric altimeter.
 - Estimated outdoor air temperature from Open-Meteo, through Garmin Connect's phone-backed HTTPS proxy. Refresh every 15 minutes after success, retry unsuccessful requests no faster than 60 seconds. Cached temperatures are identified as offline or stale. Temperature is not a live vehicle sensor and may differ substantially at elevation or after driving to a different area.
 - Day/night color palettes; fixed round-screen layout.
 - Optional previous, next, play and pause Spotify controls on a separate screen. Requires a configured HTTPS bridge and Spotify Premium. The app gates the screen on an apparently stationary vehicle, and exits it after movement or GPS loss; a stationary GPS speed does NOT establish that the car is safely parked. Use controls only when actually parked.
-- No FIT permission or workout recordings. No GPS route logging or persistent trip storage. Weather, dashboard, filtered climbing, and trip-summary state remain in memory only and reset when the app process restarts.
+- No FIT permission or workout recordings. No GPS route logging and no stored coordinates or routes. Weather, dashboard, filtered climbing, and Trip A state remain in memory only and reset when the app process restarts. The one exception is Trip B, which stores only its running totals (see Trip A and Trip B below).
 
 ## Prerequisites
 
@@ -52,22 +52,34 @@ Use the actual SDK path configured in SDK Manager. On Windows, the VS Code proce
 
 - Launch and wait for a GPS fix. Heading appears only while the fix is no more than eight seconds old, speed is at least 2 m/s (~4.5 mph), and GPS course is available.
 - Use the watch's next/previous page behavior (normally a horizontal swipe) to cycle dashboard → GPS heading → road grade → trip summary → dashboard. Reverse page behavior moves through the order backward. The three dots represent only the GPS heading, road grade, and trip summary pages.
-- Tap the top of the dashboard gauge to change day/night theme.
+- Tap the top of the dashboard gauge to change day/night theme. A tap on the Trip Summary page does not change the theme; it switches between Trip A and Trip B.
 - Select on any data page to open Spotify when its bridge is configured and the motion gate is open; otherwise Select changes the theme. The dashboard's bottom touch region has the same Spotify/theme behavior.
 - Spotify is outside the data-page cycle. Back, a page gesture, or its existing top/bottom exit regions return to the dashboard. It also returns automatically if the fresh-fix, below-0.5-m/s motion gate closes.
 - A connected iPhone with internet and Garmin Connect enables weather requests. Displayed weather is a model estimate from the coordinate sampled at the time of the request, not a thermometer reading.
-- Leaving the app disables its continuous GPS and timer. Accumulated trip values remain only while the app process remains alive, coordinate and elevation continuity restart on return, and trip elapsed time continues. The watch screen is memory-in-pixel; test its backlight settings for evening use and test continuous operation while charging before mounting. Some Garmin device/USB combinations enter charging/transfer modes; this project can't override firmware behavior.
+- Leaving the app disables its continuous GPS and timer. Trip A values remain only while the app process remains alive, coordinate and elevation continuity restart on return, and Trip A elapsed time continues. Trip B stops its clock when the app is hidden or stopped and saves its totals. The watch screen is memory-in-pixel; test its backlight settings for evening use and test continuous operation while charging before mounting. Some Garmin device/USB combinations enter charging/transfer modes; this project can't override firmware behavior.
 
 ### Added-page metrics
 
 - **GPS heading:** shows the same GPS course-over-ground rule as the dashboard. A stale fix shows `ACQUIRING`, movement below 2 m/s shows `STATIONARY`, and unavailable course shows `NO COURSE`; old angles are not retained as live values.
 - **Road grade and ascent rate:** use only fresh, usable GPS samples and an altitude exponential moving average that must receive three accepted samples. Grade is calculated after at least 30 m of accepted horizontal travel and five seconds. Elevation changes smaller than 1.5 m in that window count as level. Windows beyond ±30% grade or ±3,000 ft/min are rejected, and accepted outputs are smoothed, so the display intentionally lags and shows placeholders when data or travel is insufficient.
 - **Trip climb:** never decreases. It adds a filtered rise only after at least 3 m of rise over at least 30 m of accepted travel, and rebases after a fall meeting the same thresholds. This hysteresis prevents small elevation jitter from becoming climb.
-- **Trip summary:** starts at the first usable GPS fix. Distance uses 5 m anchors and accepts only plausible fresh-fix movement; samples separated by more than eight seconds or implying more than 75 m/s break continuity without adding a connecting segment. Elapsed time includes stops, average speed is accepted distance divided by all elapsed time, and maximum elevation uses stable filtered altitude. All values are memory-only and reset when the app process restarts.
+- **Trip summary:** shows either Trip A or Trip B (see below). Trip A starts at the first usable GPS fix. Distance uses 5 m anchors and accepts only plausible fresh-fix movement; samples separated by more than eight seconds or implying more than 75 m/s break continuity without adding a connecting segment. Elapsed time includes stops, average speed is accepted distance divided by all elapsed time, and maximum elevation uses stable filtered altitude. Trip A values are memory-only and reset when the app process restarts.
+
+### Trip A and Trip B
+
+The Trip Summary page shows one trip at a time, labeled `TRIP A DISTANCE` or `TRIP B DISTANCE`. The app opens on Trip A each launch. The selection is not saved.
+
+- **Switch trips:** tap the Trip Summary page to toggle between Trip A and Trip B. This tap does not change the day/night theme. Hardware Select behaves as before on every page, so it still opens Spotify when available or changes the theme.
+- **Road grade page:** the climb column is labeled `TRIP A CLIMB` or `TRIP B CLIMB` and follows the trip selected on the Trip Summary page. Road grade and ascent rate are not affected.
+- **Trip A:** memory-only, as described above. It has no reset control and starts over when the app process restarts.
+- **Trip B:** uses the same distance, climb, and maximum elevation rules as Trip A, but its totals survive app restarts. Only these aggregates are stored (in Connect IQ `Application.Storage`, key `trip_b`): a format version, distance, active seconds, climb, and maximum elevation (empty until known). No coordinates, routes, or per-sample data are stored. A stored record that fails validation is ignored.
+- **Trip B timer:** counts only while the app is visible, and starts at the first usable GPS fix after the app is shown. Unlike Trip A, it does not count time while the app is hidden. Distance is not credited across a gap or restart.
+- **Saving:** Trip B checkpoints about every 60 seconds while the app runs, and again when the app is hidden or stopped. If a save fails, the selected Trip B summary replaces the `MAX ELEV` line with `TRIP B SAVE ERROR`, and the app retries at the next checkpoint. The warning clears after a successful save.
+- **Reset Trip B:** touch and hold the Trip B summary (or press Menu) to open the `RESET TRIP B?` confirmation, then tap inside the `TAP TO CONFIRM` box to zero Trip B. Back, changing page, tapping outside the box, or waiting 10 seconds cancels without resetting. Holding on Trip A does nothing. If no fresh usable GPS fix is available at reset, the Trip B timer waits for the next fix.
 
 ## Privacy and data
 
-Weather requests send GPS latitude/longitude (rounded to four decimals) to Open-Meteo via the Garmin Connect phone proxy. Set `WEATHER_ENABLED = false` in source/Config.mc before building if you do not want this. There is no weather API key for the documented noncommercial endpoint; see Open-Meteo's terms and attribution requirements. Spotify bridge receives a command only, not location. It holds a Spotify OAuth refresh token on your server, not on the device. The device PRG includes the limited bridge bearer token, which should be treated as recoverable by anyone with access to the executable. Rotate it if exposed. Never put your Spotify client secret into Monkey C or commit tokens to Git.
+Trip B stores only totals on the watch, never coordinates or routes. Weather requests send GPS latitude/longitude (rounded to four decimals) to Open-Meteo via the Garmin Connect phone proxy. Set `WEATHER_ENABLED = false` in source/Config.mc before building if you do not want this. There is no weather API key for the documented noncommercial endpoint; see Open-Meteo's terms and attribution requirements. Spotify bridge receives a command only, not location. It holds a Spotify OAuth refresh token on your server, not on the device. The device PRG includes the limited bridge bearer token, which should be treated as recoverable by anyone with access to the executable. Rotate it if exposed. Never put your Spotify client secret into Monkey C or commit tokens to Git.
 
 ## Optional Spotify controls
 
@@ -137,6 +149,7 @@ Rebuild and sideload. Use music controls only when safely parked. The dashboard 
 
 ## Testing and limitations
 
+- The Trip A/B selection and Trip B persistence compile for both `vivoactive3` and `vivoactive3m` with Connect IQ SDK 9.3.1, but have not been run in the simulator or on a watch. The tap-to-switch, touch-and-hold reset, Menu reset, 60 second checkpoint, restart restore, and `TRIP B SAVE ERROR` behavior are unverified at runtime. Test them on a device before relying on Trip B totals.
 - A prior revision of the Garmin app was built successfully, sideloaded, and launched on a physical original vívoactive 3 (`vivoactive3`). The speed-display revision compiled successfully for both configured targets, and its dashboard footer was visually checked and confirmed readable. These prior results do not validate the added heading, grade, or trip pages, every dashboard behavior, physical vívoactive 3 Music (`vivoactive3m`) compatibility, or Spotify.
 - The optional Spotify integration has not been tested end to end on the watch. Treat the watch controls, phone-backed request path, deployed bridge, OAuth flow, and real Spotify playback commands as unverified until tested together.
 - Python bridge: run `cd spotify-bridge && python3 -m unittest -v` (standard library only). Tests mock Spotify, covering auth, allowed commands, rate limiting, HTTP method and error propagation. No real Spotify account was changed.
