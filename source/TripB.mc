@@ -1,0 +1,139 @@
+using Toybox.Application.Storage;
+using Toybox.Lang;
+using Toybox.System;
+
+// Only the totals cross a process boundary. The view owns all GPS samples.
+class TripB {
+    var distance = 0.0d;
+    var climb = 0.0d;
+    var maximum = null;
+    var saveError = false;
+
+    var _seconds = 0;
+    var _fractionMs = 0;
+    var _clockAt = null;
+    var _attemptAt;
+    var _dirty = false;
+    var _restorePending = true;
+    var _distanceReady = false;
+    var _climbAlt = null;
+    var _climbDistance = 0.0d;
+
+    function initialize() {
+        _attemptAt = System.getTimer();
+        restore();
+    }
+
+    function finite(n) {
+        return (n instanceof Lang.Number || n instanceof Lang.Float || n instanceof Lang.Double) && n - n == 0;
+    }
+
+    function valid(r) {
+        return r instanceof Lang.Dictionary && r["version"] instanceof Lang.Number && r["version"] == 1 &&
+            finite(r["distance_m"]) && r["distance_m"] >= 0 &&
+            finite(r["climb_m"]) && r["climb_m"] >= 0 &&
+            r["active_s"] instanceof Lang.Number && r["active_s"] >= 0 &&
+            r.hasKey("max_elevation_m") && (r["max_elevation_m"] == null || finite(r["max_elevation_m"]));
+    }
+
+    function restore() {
+        try {
+            var r = Storage.getValue("trip_b");
+            if (valid(r)) {
+                distance += r["distance_m"];
+                _climbDistance += r["distance_m"];
+                climb += r["climb_m"];
+                _seconds += r["active_s"];
+                var alt = r["max_elevation_m"];
+                if (alt != null && (maximum == null || alt > maximum)) { maximum = alt; }
+            }
+            _restorePending = false;
+        } catch (e) {
+            saveError = true;
+        }
+    }
+
+    function startClock() {
+        if (_clockAt == null) { _clockAt = System.getTimer(); }
+    }
+
+    // Subtract nearby 32-bit timer readings before adding the remainder.
+    function advanceClock(at) {
+        if (_clockAt == null) { return; }
+        var ms = (at - _clockAt) + _fractionMs;
+        _clockAt = at;
+        _seconds += ms / 1000;
+        _fractionMs = ms % 1000;
+        _dirty = true;
+    }
+
+    function seconds() {
+        if (_clockAt == null) { return _seconds; }
+        return _seconds + ((System.getTimer() - _clockAt) + _fractionMs) / 1000;
+    }
+
+    function tick(at) {
+        advanceClock(at);
+        if (at - _attemptAt >= 60000) { checkpoint(at); }
+    }
+
+    function close() {
+        var at = System.getTimer();
+        advanceClock(at);
+        _clockAt = null;
+        checkpoint(at);
+    }
+
+    function checkpoint(at) {
+        if (!_dirty && !saveError) { return; }
+        _attemptAt = at;
+        if (_restorePending) {
+            restore();
+            if (_restorePending) { return; }
+        }
+        try {
+            Storage.setValue("trip_b", {"version" => 1, "distance_m" => distance,
+                "active_s" => _seconds, "climb_m" => climb, "max_elevation_m" => maximum});
+            _dirty = false;
+            saveError = false;
+        } catch (e) {
+            saveError = true;
+        }
+    }
+
+    function reset() {
+        distance = 0.0d;
+        climb = 0.0d;
+        maximum = null;
+        _seconds = 0;
+        _fractionMs = 0;
+        _clockAt = System.getTimer();
+        _climbAlt = null;
+        _climbDistance = 0.0d;
+        _distanceReady = false;
+        _restorePending = false;
+        _dirty = true;
+        checkpoint(_clockAt);
+    }
+
+    // A reset between shared anchors must not credit the crossing segment.
+    function advanceAnchor(meters) {
+        if (_distanceReady) { distance += meters; }
+        _distanceReady = true;
+    }
+
+    function breakClimb() { _climbAlt = null; }
+
+    function vertical(alt, moving) {
+        if (maximum == null || alt > maximum) { maximum = alt; }
+        if (!moving) { return; }
+        if (_climbAlt != null) {
+            if (distance - _climbDistance < 30.0) { return; }
+            var rise = alt - _climbAlt;
+            if (rise >= 3.0) { climb += rise; }
+            else if (rise > -3.0) { return; }
+        }
+        _climbAlt = alt;
+        _climbDistance = distance;
+    }
+}
