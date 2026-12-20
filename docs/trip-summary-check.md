@@ -16,3 +16,5 @@ Use the Garmin simulator to test the full input path. Calling `MountainHudView.t
 At `e91f0d4`, builds made with SDK 9.3.1 passed this check in the SDK 9.3.0 simulator. The outside tap preserved 0.3 mi on `vivoactive3` (API 3.1.6) and 0.4 mi on `vivoactive3m` (API 3.2.0). The inside tap cleared only B. The simulated side button did not change the selected trip or theme.
 
 This check does not cover physical-watch input, Trip B restore after a restart, recovery from a save error, or live Spotify playback. For everyday controls and storage behavior, see [Trip A and Trip B](../README.md#trip-a-and-trip-b).
+
+[Back to README](../README.md)

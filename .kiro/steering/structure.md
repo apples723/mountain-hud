@@ -26,7 +26,13 @@ The UI has no XML layouts or per-device resource variants. Both targets use impe
 
 ## Project documentation and local files
 
-- [README](../../README.md): Setup, build, sideload, watch controls, privacy, and bridge deployment.
+- [README](../../README.md): Overview, feature summary, and index of the documents below. Keep detail out of it.
+- [Setup](../../docs/setup.md): Prerequisites, simulator and CLI builds, sideloading.
+- [Dashboard and data pages](../../docs/usage.md): Gestures, page cycle, and metric rules.
+- [Trip A and Trip B](../../docs/trips.md): Trip Summary switching, Trip B storage, timer, saving, and reset.
+- [Spotify controls](../../docs/spotify.md): Bridge authorization, deployment, and watch configuration.
+- [Privacy and data](../../docs/privacy.md): Stored and transmitted data.
+- [Testing and limitations](../../docs/testing.md): Verification status and known gaps.
 - [Trip Summary simulator check](../../docs/trip-summary-check.md): Reproducible face-tap and reset checks, with results for each target.
 - [Changelog](../../CHANGELOG.md): User-visible changes since the initial `v0.1.0` commit. Keep changes without a release version under `Unreleased`.
 - `.kiro/steering/product.md`: Product purpose, behavior, constraints, and verified status.
@@ -35,4 +41,4 @@ The UI has no XML layouts or per-device resource variants. Both targets use impe
 - `.agents/tasks/mountainhud-project-overview.md`: Detailed repository investigation and evidence summary. Recheck live source before relying on it after future changes.
 - `.gitignore`: Generated build output, signing keys, Python environments/cache, `.env`, and `tokens.json` exclusions.
 
-Keep Garmin behavior in `source/`, display assets and user-visible resource strings in `resources/`, bridge runtime and tests in `spotify-bridge/`, and user instructions in `README.md`. Do not add secrets or generated PRGs to documentation or source control.
+Keep Garmin behavior in `source/`, display assets and user-visible resource strings in `resources/`, bridge runtime and tests in `spotify-bridge/`, and user instructions in `docs/`, indexed from `README.md`. When behavior changes, update the matching `docs/` page and `CHANGELOG.md`. Do not add secrets or generated PRGs to documentation or source control.
