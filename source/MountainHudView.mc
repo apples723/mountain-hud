@@ -515,6 +515,8 @@ class MountainHudView extends WatchUi.View {
                         (120 + Math.sin(a)*116).toNumber(),
                         (120 - Math.cos(a)*116).toNumber());
         }
+        // Hands go under the text so the dashboard data stays readable.
+        drawClock(dc);
         label(dc, 120, 18, Graphics.FONT_XTINY, "GPS COURSE", ac);
         var h = "--";
         var deg = fresh() ? "STATIONARY" : "ACQUIRING";
@@ -549,6 +551,28 @@ class MountainHudView extends WatchUi.View {
         var speed = (fresh() && _speed != null) ?
             roundInt(_speed * 2.236936).format("%d") + " MPH" : "-- MPH";
         label(dc, 120, 198, Graphics.FONT_MEDIUM, speed, ac);
+    }
+
+    // Full-screen analog clock hands centered on the 240 x 240 display,
+    // driven by the local time and drawn in a muted color behind the data.
+    function drawClock(dc) {
+        var time = System.getClockTime();
+        var minute = time.min;
+        var minuteAngle = minute * Math.PI / 30.0;
+        var hourAngle = ((time.hour % 12) + minute / 60.0) * Math.PI / 6.0;
+        var color = silhouetteColor();
+        drawHand(dc, 120, 120, hourAngle, 70, 6, color);
+        drawHand(dc, 120, 120, minuteAngle, 104, 4, color);
+        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(120, 120, 6);
+    }
+    function drawHand(dc, cx, cy, angle, length, width, color) {
+        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(width);
+        dc.drawLine(cx, cy,
+                    (cx + Math.sin(angle) * length).toNumber(),
+                    (cy - Math.cos(angle) * length).toNumber());
+        dc.setPenWidth(1);
     }
 
     function drawHeadingPage(dc) {

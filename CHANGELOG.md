@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## v0.1.1 (2026-12-20)
 
+- **Clock:** The main dashboard draws hour and minute hands across the whole screen like an analog clock, centered on the display and using the local time. The hands are gray and sit behind the text so the dashboard data stays readable.
 - **Trip B:** Both trips now accumulate at the same time. Trip A starts over on app launch; Trip B saves distance, visible-session time, climb, and maximum elevation across launches. It stores no coordinates or route history. Road Grade shows climb for the selected trip.
 - **Reset:** Hold the Trip B summary, release, then tap `TAP TO CONFIRM` to clear only B. An outside tap, Back, a page change, or a 10-second timeout cancels. The Trip B summary shows `TRIP B SAVE ERROR` if its totals cannot be saved.
 - **Touch fix:** Tapping the Trip Summary face switches A/B once per tap. Previously the watch handled the tap as Select first, changing the theme or opening Spotify instead. Reset confirmation now receives the tap coordinates too. See the [simulator check](docs/trip-summary-check.md).
