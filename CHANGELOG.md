@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.1.1 (2026-12-20)
 
 - **Clock:** The main dashboard draws hour and minute hands across the whole screen like an analog clock, centered on the display and using the local time. The hands are gray and sit behind the text so the dashboard data stays readable.
 - **Trip B:** Both trips now accumulate at the same time. Trip A starts over on app launch; Trip B saves distance, visible-session time, climb, and maximum elevation across launches. It stores no coordinates or route history. Road Grade shows climb for the selected trip.
