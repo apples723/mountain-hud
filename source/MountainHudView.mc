@@ -515,6 +515,8 @@ class MountainHudView extends WatchUi.View {
                         (120 + Math.sin(a)*116).toNumber(),
                         (120 - Math.cos(a)*116).toNumber());
         }
+        // Hands go under the text so the dashboard data stays readable.
+        drawClock(dc);
         label(dc, 120, 18, Graphics.FONT_XTINY, "GPS COURSE", ac);
         var h = "--";
         var deg = fresh() ? "STATIONARY" : "ACQUIRING";
@@ -525,7 +527,6 @@ class MountainHudView extends WatchUi.View {
             deg = "NO COURSE";
         }
         label(dc, 120, 36, Graphics.FONT_LARGE, h, fg);
-        drawClock(dc, 182, 55, 16);
         label(dc, 120, 75, Graphics.FONT_SMALL, deg, ac);
         line(dc, 28, 100, 212, 100);
         label(dc, 72, 105, Graphics.FONT_XTINY, "ELEV FT", ac);
@@ -552,18 +553,18 @@ class MountainHudView extends WatchUi.View {
         label(dc, 120, 198, Graphics.FONT_MEDIUM, speed, ac);
     }
 
-    // Analog clock with hour and minute hands, driven by the local time.
-    function drawClock(dc, cx, cy, radius) {
+    // Full-screen analog clock hands centered on the 240 x 240 display,
+    // driven by the local time and drawn in a muted color behind the data.
+    function drawClock(dc) {
         var time = System.getClockTime();
         var minute = time.min;
         var minuteAngle = minute * Math.PI / 30.0;
         var hourAngle = ((time.hour % 12) + minute / 60.0) * Math.PI / 6.0;
-        dc.setColor(accent(), Graphics.COLOR_TRANSPARENT);
-        dc.drawCircle(cx, cy, radius);
-        drawHand(dc, cx, cy, hourAngle, radius * 0.5, 3, colorFg());
-        drawHand(dc, cx, cy, minuteAngle, radius * 0.8, 1, colorFg());
-        dc.setColor(accent(), Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(cx, cy, 2);
+        var color = silhouetteColor();
+        drawHand(dc, 120, 120, hourAngle, 70, 6, color);
+        drawHand(dc, 120, 120, minuteAngle, 104, 4, color);
+        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(120, 120, 6);
     }
     function drawHand(dc, cx, cy, angle, length, width, color) {
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
