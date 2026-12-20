@@ -525,6 +525,7 @@ class MountainHudView extends WatchUi.View {
             deg = "NO COURSE";
         }
         label(dc, 120, 36, Graphics.FONT_LARGE, h, fg);
+        drawClock(dc, 182, 55, 16);
         label(dc, 120, 75, Graphics.FONT_SMALL, deg, ac);
         line(dc, 28, 100, 212, 100);
         label(dc, 72, 105, Graphics.FONT_XTINY, "ELEV FT", ac);
@@ -549,6 +550,28 @@ class MountainHudView extends WatchUi.View {
         var speed = (fresh() && _speed != null) ?
             roundInt(_speed * 2.236936).format("%d") + " MPH" : "-- MPH";
         label(dc, 120, 198, Graphics.FONT_MEDIUM, speed, ac);
+    }
+
+    // Analog clock with hour and minute hands, driven by the local time.
+    function drawClock(dc, cx, cy, radius) {
+        var time = System.getClockTime();
+        var minute = time.min;
+        var minuteAngle = minute * Math.PI / 30.0;
+        var hourAngle = ((time.hour % 12) + minute / 60.0) * Math.PI / 6.0;
+        dc.setColor(accent(), Graphics.COLOR_TRANSPARENT);
+        dc.drawCircle(cx, cy, radius);
+        drawHand(dc, cx, cy, hourAngle, radius * 0.5, 3, colorFg());
+        drawHand(dc, cx, cy, minuteAngle, radius * 0.8, 1, colorFg());
+        dc.setColor(accent(), Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(cx, cy, 2);
+    }
+    function drawHand(dc, cx, cy, angle, length, width, color) {
+        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(width);
+        dc.drawLine(cx, cy,
+                    (cx + Math.sin(angle) * length).toNumber(),
+                    (cy - Math.cos(angle) * length).toNumber());
+        dc.setPenWidth(1);
     }
 
     function drawHeadingPage(dc) {
