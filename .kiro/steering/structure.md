@@ -8,7 +8,7 @@
 - `source/MountainHudApp.mc`: Application entry class and input delegate. Put top-level view creation and button/tap routing here.
 - `source/Config.mc`: Compile-time weather intervals, weather enablement, bridge URL, and bridge bearer token. Do not commit real token values.
 - `source/MountainHudView.mc`: Owns the data-page cycle, coordinate-based tap regions, selected trip, and reset prompt. It filters GPS samples, maintains Trip A, draws the dashboard and data pages, and handles weather and motion-gated music requests.
-- `source/TripB.mc`: Trip B persistence and accumulation (totals, active-time clock, 60 second checkpoint, reset). The view owns GPS samples and feeds Trip B distance and altitude.
+- `source/SavedTrip.mc`: Shared implementation for Trip B and Trip C persistence and accumulation (totals, active-time clock, 60 second checkpoint, reset). The view owns GPS samples and feeds both instances distance and altitude.
 - `resources/strings/strings.xml`: Application name resource.
 - `resources/drawables/drawables.xml`: Drawable declarations.
 - `resources/drawables/launcher_icon.png`: MountainHUD launcher icon.
@@ -29,7 +29,7 @@ The UI has no XML layouts or per-device resource variants. Both targets use impe
 - [README](../../README.md): Overview, feature summary, and index of the documents below. Keep detail out of it.
 - [Setup](../../docs/setup.md): Prerequisites, simulator and CLI builds, sideloading.
 - [Dashboard and data pages](../../docs/usage.md): Gestures, page cycle, and metric rules.
-- [Trip A and Trip B](../../docs/trips.md): Trip Summary switching, Trip B storage, timer, saving, and reset.
+- [Trips A, B, and C](../../docs/trips.md): Trip Summary switching, saved-trip storage, timers, saving, and reset.
 - [Spotify controls](../../docs/spotify.md): Bridge authorization, deployment, and watch configuration.
 - [Privacy and data](../../docs/privacy.md): Stored and transmitted data.
 - [Testing and limitations](../../docs/testing.md): Verification status and known gaps.
