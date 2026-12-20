@@ -1,6 +1,8 @@
-# MountainHUD — Garmin vívoactive 3 automotive auxiliary display
+# MountainHUD for Garmin vívoactive 3
 
-A personal 240×240 Connect IQ device app targeting API 3.1 and both the original vívoactive 3 (`vivoactive3`) and vívoactive 3 Music (`vivoactive3m`). No AWS, mobile companion application, Garmin Store publication, or workout recording is necessary for the GPS/weather dashboard.
+MountainHUD turns a vívoactive 3 (`vivoactive3`) or vívoactive 3 Music (`vivoactive3m`) into a 240×240 automotive display for GPS speed, course, elevation, and weather. It targets Connect IQ API 3.1 and does not record workouts.
+
+**Trip controls:** From the dashboard, swipe down to Trip Summary. Tap the face to switch between the current session (A) and saved totals (B). Both keep counting regardless of which one you view. See [Trip A and Trip B](#trip-a-and-trip-b) for timing and reset controls, or the [changelog](CHANGELOG.md) for changes since v0.1.0.
 
 ## Features and design
 
@@ -51,9 +53,9 @@ Use the actual SDK path configured in SDK Manager. On Windows, the VS Code proce
 ## Dashboard usage
 
 - Launch and wait for a GPS fix. Heading appears only while the fix is no more than eight seconds old, speed is at least 2 m/s (~4.5 mph), and GPS course is available.
-- Use the watch's next/previous page behavior (normally a horizontal swipe) to cycle dashboard → GPS heading → road grade → trip summary → dashboard. Reverse page behavior moves through the order backward. The three dots represent only the GPS heading, road grade, and trip summary pages.
-- Tap the top of the dashboard gauge to change day/night theme. A tap on the Trip Summary page does not change the theme; it switches between Trip A and Trip B.
-- Select on any data page to open Spotify when its bridge is configured and the motion gate is open; otherwise Select changes the theme. The dashboard's bottom touch region has the same Spotify/theme behavior.
+- Swipe up on the face to cycle dashboard → GPS heading → road grade → trip summary → dashboard. Swipe down to move backward. The three dots represent only the GPS heading, road grade, and trip summary pages.
+- Tap the top of the dashboard to change the day/night theme. Tapping the middle does nothing.
+- Tap the bottom of the dashboard, or anywhere on GPS heading or road grade, to open Spotify when its bridge is configured and the motion gate is open. Otherwise the tap changes the theme.
 - Spotify is outside the data-page cycle. Back, a page gesture, or its existing top/bottom exit regions return to the dashboard. It also returns automatically if the fresh-fix, below-0.5-m/s motion gate closes.
 - A connected iPhone with internet and Garmin Connect enables weather requests. Displayed weather is a model estimate from the coordinate sampled at the time of the request, not a thermometer reading.
 - Leaving the app disables its continuous GPS and timer. Trip A values remain only while the app process remains alive, coordinate and elevation continuity restart on return, and Trip A elapsed time continues. Trip B stops its clock when the app is hidden or stopped and saves its totals. The watch screen is memory-in-pixel; test its backlight settings for evening use and test continuous operation while charging before mounting. Some Garmin device/USB combinations enter charging/transfer modes; this project can't override firmware behavior.
@@ -69,7 +71,7 @@ Use the actual SDK path configured in SDK Manager. On Windows, the VS Code proce
 
 The Trip Summary page shows one trip at a time, labeled `TRIP A DISTANCE` or `TRIP B DISTANCE`. The app opens on Trip A each launch. The selection is not saved.
 
-- **Switch trips:** tap the Trip Summary page to toggle between Trip A and Trip B. This tap does not change the day/night theme. Hardware Select behaves as before on every page, so it still opens Spotify when available or changes the theme.
+- **Switch trips:** tap the Trip Summary face once to switch trips. The title changes between `TRIP A DISTANCE` and `TRIP B DISTANCE`; the theme stays the same. The side button is not the trip switch.
 - **Road grade page:** the climb column is labeled `TRIP A CLIMB` or `TRIP B CLIMB` and follows the trip selected on the Trip Summary page. Road grade and ascent rate are not affected.
 - **Trip A:** memory-only, as described above. It has no reset control and starts over when the app process restarts.
 - **Trip B:** uses the same distance, climb, and maximum elevation rules as Trip A, but its totals survive app restarts. Only these aggregates are stored (in Connect IQ `Application.Storage`, key `trip_b`): a format version, distance, active seconds, climb, and maximum elevation (empty until known). No coordinates, routes, or per-sample data are stored. A stored record that fails validation is ignored.
@@ -149,7 +151,12 @@ Rebuild and sideload. Use music controls only when safely parked. The dashboard 
 
 ## Testing and limitations
 
-- The Trip A/B selection and Trip B persistence compile for both `vivoactive3` and `vivoactive3m` with Connect IQ SDK 9.3.1, but have not been run in the simulator or on a watch. The tap-to-switch, touch-and-hold reset, Menu reset, 60 second checkpoint, restart restore, and `TRIP B SAVE ERROR` behavior are unverified at runtime. Test them on a device before relying on Trip B totals.
+### Check Trip Summary screen presses in the simulator
+
+Both target simulators passed A/B switching and the two-step Trip B reset: tapping outside the box kept the recorded distance; tapping inside cleared B and left A intact. The [simulator procedure and results](docs/trip-summary-check.md) show how to repeat the check. This does not verify physical-watch gestures, restore after a restart, or save-error recovery.
+
+### Other checks
+
 - A prior revision of the Garmin app was built successfully, sideloaded, and launched on a physical original vívoactive 3 (`vivoactive3`). The speed-display revision compiled successfully for both configured targets, and its dashboard footer was visually checked and confirmed readable. These prior results do not validate the added heading, grade, or trip pages, every dashboard behavior, physical vívoactive 3 Music (`vivoactive3m`) compatibility, or Spotify.
 - The optional Spotify integration has not been tested end to end on the watch. Treat the watch controls, phone-backed request path, deployed bridge, OAuth flow, and real Spotify playback commands as unverified until tested together.
 - Python bridge: run `cd spotify-bridge && python3 -m unittest -v` (standard library only). Tests mock Spotify, covering auth, allowed commands, rate limiting, HTTP method and error propagation. No real Spotify account was changed.

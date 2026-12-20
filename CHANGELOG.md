@@ -1,0 +1,15 @@
+# Changelog
+
+## Unreleased
+
+- **Trip B:** Both trips now accumulate at the same time. Trip A starts over on app launch; Trip B saves distance, visible-session time, climb, and maximum elevation across launches. It stores no coordinates or route history. Road Grade shows climb for the selected trip.
+- **Reset:** Hold the Trip B summary, release, then tap `TAP TO CONFIRM` to clear only B. An outside tap, Back, a page change, or a 10-second timeout cancels. The Trip B summary shows `TRIP B SAVE ERROR` if its totals cannot be saved.
+- **Touch fix:** Tapping the Trip Summary face switches A/B once per tap. Previously the watch handled the tap as Select first, changing the theme or opening Spotify instead. Reset confirmation now receives the tap coordinates too. See the [simulator check](docs/trip-summary-check.md).
+
+## v0.1.0 (2026-12-18)
+
+The first recorded version is [commit `2e235a5`](https://github.com/apples723/mountain-hud/commit/2e235a580537e0acd70a35d6c8a3d7ca2ebe7c2d), titled `v0.1.0`. This baseline is a commit, not a tagged release. There is no `v1.0.0` tag.
+
+- Dashboard for vívoactive 3 and vívoactive 3 Music with GPS speed, course, elevation, phone-backed Open-Meteo temperature, and day/night themes.
+- GPS Heading, Road Grade, and a single in-memory trip summary with distance, elapsed time, average speed, and maximum elevation. Trip totals did not survive an app restart.
+- Optional Spotify playback controls through a separate HTTPS bridge, gated on a fresh GPS fix and speed below 0.5 m/s.

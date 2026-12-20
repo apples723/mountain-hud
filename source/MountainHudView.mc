@@ -836,6 +836,8 @@ class MountainHudView extends WatchUi.View {
             }
         } else if (_page == TRIP_SUMMARY) {
             _selectedTripB = !_selectedTripB;
+        } else if (_page == GPS_HEADING || _page == ROAD_GRADE) {
+            togglePage();
         }
         WatchUi.requestUpdate();
     }

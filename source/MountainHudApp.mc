@@ -25,9 +25,8 @@ class MountainHudDelegate extends WatchUi.BehaviorDelegate {
         _view = view;
     }
     function onSelect() {
-        _view.cancelReset();
-        _view.togglePage();
-        return true;
+        // Both target profiles map a face tap to Select. Let onTap get its coordinates.
+        return false;
     }
     function onMenu() { return _view.menuTrip(); }
     function onHold(event) { return _view.holdTrip(); }
