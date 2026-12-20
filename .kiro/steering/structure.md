@@ -7,7 +7,8 @@
 - `build.sh`: CLI build entry point. It validates `vivoactive3` and `vivoactive3m`, requires `GARMIN_KEY`, and writes signed PRGs under `bin/`.
 - `source/MountainHudApp.mc`: Application entry class and input delegate. Put top-level view creation and button/tap routing here.
 - `source/Config.mc`: Compile-time weather intervals, weather enablement, bridge URL, and bridge bearer token. Do not commit real token values.
-- `source/MountainHudView.mc`: Runtime state and behavior: GPS lifecycle, one-second timer, weather requests, fixed-coordinate dashboard drawing, themes, motion-gated music screen, and bridge requests. Dashboard or interaction changes belong here.
+- `source/MountainHudView.mc`: Owns the data-page cycle, coordinate-based tap regions, selected trip, and reset prompt. It filters GPS samples, maintains Trip A, draws the dashboard and data pages, and handles weather and motion-gated music requests.
+- `source/TripB.mc`: Trip B persistence and accumulation (totals, active-time clock, 60 second checkpoint, reset). The view owns GPS samples and feeds Trip B distance and altitude.
 - `resources/strings/strings.xml`: Application name resource.
 - `resources/drawables/drawables.xml`: Drawable declarations.
 - `resources/drawables/launcher_icon.png`: MountainHUD launcher icon.
@@ -25,7 +26,9 @@ The UI has no XML layouts or per-device resource variants. Both targets use impe
 
 ## Project documentation and local files
 
-- `README.md`: User-facing setup, build, sideload, usage, privacy, bridge deployment, and known validation status.
+- [README](../../README.md): Setup, build, sideload, watch controls, privacy, and bridge deployment.
+- [Trip Summary simulator check](../../docs/trip-summary-check.md): Reproducible face-tap and reset checks, with results for each target.
+- [Changelog](../../CHANGELOG.md): User-visible changes since the initial `v0.1.0` commit. Keep changes without a release version under `Unreleased`.
 - `.kiro/steering/product.md`: Product purpose, behavior, constraints, and verified status.
 - `.kiro/steering/tech.md`: Stack, commands, security rules, deployment assumptions, and validation expectations.
 - `.kiro/steering/structure.md`: This file; use it to locate responsibilities before editing.
