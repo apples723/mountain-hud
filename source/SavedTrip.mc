@@ -3,11 +3,13 @@ using Toybox.Lang;
 using Toybox.System;
 
 // Only the totals cross a process boundary. The view owns all GPS samples.
-class TripB {
+class SavedTrip {
+    var _storageKey;
     var distance = 0.0d;
     var climb = 0.0d;
     var maximum = null;
     var saveError = false;
+    var paused = false;
 
     var _seconds = 0;
     var _fractionMs = 0;
@@ -19,7 +21,8 @@ class TripB {
     var _climbAlt = null;
     var _climbDistance = 0.0d;
 
-    function initialize() {
+    function initialize(storageKey) {
+        _storageKey = storageKey;
         _attemptAt = System.getTimer();
         restore();
     }
@@ -39,12 +42,13 @@ class TripB {
 
     function restore() {
         try {
-            var r = Storage.getValue("trip_b");
+            var r = Storage.getValue(_storageKey);
             if (r instanceof Lang.Dictionary && valid(r)) {
                 distance += r["distance_m"];
                 _climbDistance += r["distance_m"];
                 climb += r["climb_m"];
                 _seconds += r["active_s"];
+                paused = r["paused"] == true;
                 var alt = r["max_elevation_m"];
                 if (alt != null && (maximum == null || alt > maximum)) { maximum = alt; }
             }
@@ -59,7 +63,7 @@ class TripB {
     }
 
     function startClock() {
-        if (_clockAt == null) { _clockAt = System.getTimer(); }
+        if (!paused && _clockAt == null) { _clockAt = System.getTimer(); }
     }
 
     // Subtract nearby 32-bit timer readings before adding the remainder.
@@ -89,6 +93,19 @@ class TripB {
         checkpoint(at);
     }
 
+    // Pausing freezes time, distance, climb, and max elevation. Resuming
+    // waits for the next usable fix and never credits the paused stretch.
+    function setPaused(value, startNow) {
+        if (value == paused) { return; }
+        if (value) { advanceClock(System.getTimer()); _clockAt = null; }
+        else if (startNow) { _clockAt = System.getTimer(); }
+        paused = value;
+        _climbAlt = null;
+        _climbDistance = distance;
+        _dirty = true;
+        checkpoint(System.getTimer());
+    }
+
     function checkpoint(at) {
         if (!_dirty && !saveError) { return; }
         _attemptAt = at;
@@ -97,8 +114,9 @@ class TripB {
             if (_restorePending) { return; }
         }
         try {
-            Storage.setValue("trip_b", {"version" => 1, "distance_m" => distance,
-                "active_s" => _seconds, "climb_m" => climb, "max_elevation_m" => maximum});
+            Storage.setValue(_storageKey, {"version" => 1, "distance_m" => distance,
+                "active_s" => _seconds, "climb_m" => climb, "max_elevation_m" => maximum,
+                "paused" => paused});
             _dirty = false;
             saveError = false;
         } catch (e) {
@@ -113,7 +131,7 @@ class TripB {
         maximum = null;
         _seconds = 0;
         _fractionMs = 0;
-        _clockAt = startNow ? System.getTimer() : null;
+        _clockAt = (startNow && !paused) ? System.getTimer() : null;
         _climbAlt = null;
         _climbDistance = 0.0d;
         _distanceReady = false;
@@ -124,13 +142,14 @@ class TripB {
 
     // A reset between shared anchors must not credit the crossing segment.
     function advanceAnchor(meters) {
-        if (_distanceReady) { distance += meters; }
+        if (_distanceReady && !paused) { distance += meters; }
         _distanceReady = true;
     }
 
     function breakClimb() { _climbAlt = null; }
 
     function vertical(alt, moving) {
+        if (paused) { return; }
         if (maximum == null || alt > maximum) { maximum = alt; }
         if (!moving) { return; }
         if (_climbAlt != null) {

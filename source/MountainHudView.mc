@@ -63,15 +63,18 @@ class MountainHudView extends WatchUi.View {
     var _trend = null;
 
     var _tripB;
-    var _selectedTripB = false;
+    var _tripC;
+    var _selectedSavedTrip = null; // null selects the session-only Trip A.
     var _resetConfirm = false;
+    var _optionsOpen = false;
     var _resetConfirmAt = 0;
     var _holdArmed = false;
 
     function initialize() {
         View.initialize();
         _timer = new Timer.Timer();
-        _tripB = new TripB();
+        _tripB = new SavedTrip("trip_b");
+        _tripC = new SavedTrip("trip_c");
     }
 
     function onShow() as Void {
@@ -88,11 +91,15 @@ class MountainHudView extends WatchUi.View {
         Position.enableLocationEvents(Position.LOCATION_DISABLE, null);
         breakTripContinuity();
         _resetConfirm = false;
+        _optionsOpen = false;
         _holdArmed = false;
-        _tripB.close();
+        closeSession();
     }
 
-    function closeSession() { _tripB.close(); }
+    function closeSession() {
+        _tripB.close();
+        _tripC.close();
+    }
 
     function now() { return Time.now().value(); }
     function phone() { return System.getDeviceSettings().phoneConnected; }
@@ -138,8 +145,13 @@ class MountainHudView extends WatchUi.View {
         }
         if (_page == COUNTY) { updateCounty(); }
         if (_holdArmed && now() - _resetConfirmAt >= 2) { _holdArmed = false; }
-        if (_resetConfirm && now() - _resetConfirmAt >= 10) { _resetConfirm = false; }
-        _tripB.tick(System.getTimer());
+        if ((_resetConfirm || _optionsOpen) && now() - _resetConfirmAt >= 10) {
+            _resetConfirm = false;
+            _optionsOpen = false;
+        }
+        var at = System.getTimer();
+        _tripB.tick(at);
+        _tripC.tick(at);
         // Return to gauge if vehicle starts moving with music screen visible.
         if (_page == MUSIC && !parked()) { _page = DASH; }
         WatchUi.requestUpdate();
@@ -273,7 +285,13 @@ class MountainHudView extends WatchUi.View {
         _filteredAltAt = 0;
         _climbAlt = null;
         _tripB.breakClimb();
+        _tripC.breakClimb();
         resetGrade();
+    }
+
+    function advanceSavedAnchors(meters) {
+        _tripB.advanceAnchor(meters);
+        _tripC.advanceAnchor(meters);
     }
 
     function rebaseTrip(coords, sampleAt) {
@@ -281,7 +299,7 @@ class MountainHudView extends WatchUi.View {
         _sampleAt = sampleAt;
         _distanceCoords = coords;
         _distanceAt = sampleAt;
-        _tripB.advanceAnchor(0.0);
+        advanceSavedAnchors(0.0);
     }
 
     function resetGrade() {
@@ -325,6 +343,7 @@ class MountainHudView extends WatchUi.View {
         }
         if (_tripStartAt == 0) { _tripStartAt = sampleAt; }
         _tripB.startClock();
+        _tripC.startClock();
 
         if (_sampleCoords == null) {
             rebaseTrip(_coords, sampleAt);
@@ -347,7 +366,7 @@ class MountainHudView extends WatchUi.View {
         if (_distanceCoords == null) {
             _distanceCoords = _coords;
             _distanceAt = sampleAt;
-            _tripB.advanceAnchor(0.0);
+            advanceSavedAnchors(0.0);
         } else {
             // A 5 m anchor prevents point-to-point GPS jitter from becoming distance.
             var anchorDistance = distanceMeters(_distanceCoords, _coords);
@@ -360,10 +379,10 @@ class MountainHudView extends WatchUi.View {
                 }
                 if (plausible) {
                     _tripDistance += anchorDistance;
-                    _tripB.advanceAnchor(anchorDistance);
+                    advanceSavedAnchors(anchorDistance);
                     acceptedMovement = true;
                 } else {
-                    _tripB.advanceAnchor(0.0);
+                    advanceSavedAnchors(0.0);
                 }
                 _distanceCoords = _coords;
                 _distanceAt = sampleAt;
@@ -377,12 +396,14 @@ class MountainHudView extends WatchUi.View {
         if (!stable) {
             _climbAlt = null;
             _tripB.breakClimb();
+            _tripC.breakClimb();
             resetGrade();
             return;
         }
 
         if (_maxAlt == null || _filteredAlt > _maxAlt) { _maxAlt = _filteredAlt; }
         _tripB.vertical(_filteredAlt, acceptedMovement);
+        _tripC.vertical(_filteredAlt, acceptedMovement);
 
         if (_speed == null || _speed < 2.0) {
             resetGrade();
@@ -469,9 +490,9 @@ class MountainHudView extends WatchUi.View {
         }
         label(dc, x, y, selectedFont, s, color);
     }
-    // Trip A keeps the two-step fit. Trip B strings can be much longer.
+    // Trip A keeps the two-step fit. Saved trip strings can be much longer.
     function fitTripText(dc, x, y, width, font, smallerFont, s, color) {
-        if (_selectedTripB) {
+        if (_selectedSavedTrip != null) {
             fitLabel3(dc, x, y, width, font, smallerFont, Graphics.FONT_XTINY, s, color);
         } else {
             fitLabel(dc, x, y, width, font, smallerFont, s, color);
@@ -547,7 +568,11 @@ class MountainHudView extends WatchUi.View {
         dc.setColor(colorFg(), colorBg());
         dc.clear();
         if (_resetConfirm) {
-            drawTripBResetConfirmation(dc);
+            drawSavedTripResetConfirmation(dc);
+            return;
+        }
+        if (_optionsOpen) {
+            drawSavedTripOptions(dc);
             return;
         }
         if (_page == GPS_HEADING) { drawHeadingPage(dc); }
@@ -779,11 +804,11 @@ class MountainHudView extends WatchUi.View {
         fitLabel(dc, 72, 137, 104, Graphics.FONT_XTINY, Graphics.FONT_XTINY,
                  "ASCENT RATE", ac);
         fitLabel(dc, 168, 137, 104, Graphics.FONT_XTINY, Graphics.FONT_XTINY,
-                 _selectedTripB ? "TRIP B CLIMB" : "TRIP A CLIMB", ac);
+                 selectedTripLabel() + " CLIMB", ac);
         var ascent = available ? signedWhole(_ascentRate) : "--";
         var climb = _tripStartAt > 0 ? groupedWhole(_tripClimb * 3.28084) : "--";
-        if (_selectedTripB) {
-            climb = _tripB.started() ? groupedWhole(_tripB.climb * 3.28084) : "--";
+        if (_selectedSavedTrip != null) {
+            climb = _selectedSavedTrip.started() ? groupedWhole(_selectedSavedTrip.climb * 3.28084) : "--";
         }
         fitLabel(dc, 72, 154, 82, Graphics.FONT_MEDIUM, Graphics.FONT_SMALL,
                  ascent, fg);
@@ -799,31 +824,37 @@ class MountainHudView extends WatchUi.View {
         drawDots(dc, 1);
     }
 
+    function selectedTripLabel() {
+        if (_selectedSavedTrip == null) { return "TRIP A"; }
+        return _selectedSavedTrip == _tripB ? "TRIP B" : "TRIP C";
+    }
+
     function drawTripPage(dc) {
         var fg = colorFg();
         var ac = accent();
         fitLabel(dc, 120, 12, 104, Graphics.FONT_XTINY, Graphics.FONT_XTINY,
-                 _selectedTripB ? "TRIP B DISTANCE" : "TRIP A DISTANCE", ac);
+                 selectedTripLabel() + (_selectedSavedTrip != null && _selectedSavedTrip.paused ?
+                     " PAUSED" : " DISTANCE"), ac);
         var distance = _tripStartAt > 0 ?
             (_tripDistance / 1609.344).format("%.1f") : "--";
         var elapsed = 0;
         var timeText = "--";
         var average = "--";
         var maxAlt = _maxAlt;
-        if (_selectedTripB) {
+        if (_selectedSavedTrip != null) {
             distance = "--";
-            if (_tripB.started()) {
-                var miles = _tripB.distance / 1609.344;
+            if (_selectedSavedTrip.started()) {
+                var miles = _selectedSavedTrip.distance / 1609.344;
                 distance = miles >= 1000.0 ? groupedWhole(miles) : miles.format("%.1f");
-                elapsed = _tripB.seconds();
+                elapsed = _selectedSavedTrip.seconds();
                 timeText = elapsedText(elapsed);
                 if (elapsed > 0) {
-                    average = (_tripB.distance / elapsed * 2.236936).format("%.1f");
+                    average = (_selectedSavedTrip.distance / elapsed * 2.236936).format("%.1f");
                 }
             }
-            maxAlt = _tripB.maximum;
+            maxAlt = _selectedSavedTrip.maximum;
         }
-        if (_selectedTripB && distance.find(",") != null) {
+        if (_selectedSavedTrip != null && distance.find(",") != null) {
             fitLabel3(dc, 120, 33, 176, Graphics.FONT_LARGE, Graphics.FONT_MEDIUM,
                       Graphics.FONT_SMALL, distance, fg);
         } else {
@@ -839,7 +870,7 @@ class MountainHudView extends WatchUi.View {
         fitLabel(dc, 168, 128, 104, Graphics.FONT_XTINY, Graphics.FONT_XTINY,
                  "AVG SPEED", ac);
 
-        if (!_selectedTripB && _tripStartAt > 0) {
+        if (_selectedSavedTrip == null && _tripStartAt > 0) {
             elapsed = now() - _tripStartAt;
             if (elapsed < 0) { elapsed = 0; }
             timeText = elapsedText(elapsed);
@@ -855,15 +886,28 @@ class MountainHudView extends WatchUi.View {
                  "MPH", ac);
         var maximum = maxAlt == null ? "MAX ELEV: -- FT" :
             "MAX ELEV: " + groupedWhole(maxAlt * 3.28084) + " FT";
-        if (_selectedTripB && _tripB.saveError) { maximum = "TRIP B SAVE ERROR"; }
+        if (_selectedSavedTrip != null && _selectedSavedTrip.saveError) { maximum = selectedTripLabel() + " SAVE ERROR"; }
         fitLabel(dc, 120, 201, 170, Graphics.FONT_XTINY, Graphics.FONT_XTINY,
                  maximum, mint());
         drawDots(dc, 3);
     }
 
-    function drawTripBResetConfirmation(dc) {
+    function drawSavedTripOptions(dc) {
+        fitLabel(dc, 120, 30, 150, Graphics.FONT_MEDIUM, Graphics.FONT_SMALL,
+                 selectedTripLabel(), colorFg());
+        dc.setColor(accent(), Graphics.COLOR_TRANSPARENT);
+        dc.drawRectangle(42, 64, 156, 52);
+        dc.drawRectangle(42, 126, 156, 52);
+        fitLabel(dc, 120, 78, 140, Graphics.FONT_SMALL, Graphics.FONT_XTINY,
+                 _selectedSavedTrip.paused ? "RESUME" : "PAUSE", colorFg());
+        fitLabel(dc, 120, 140, 140, Graphics.FONT_SMALL, Graphics.FONT_XTINY,
+                 "RESET", colorFg());
+        label(dc, 120, 196, Graphics.FONT_XTINY, "BACK TO CANCEL", accent());
+    }
+
+    function drawSavedTripResetConfirmation(dc) {
         fitLabel(dc, 120, 34, 150, Graphics.FONT_MEDIUM, Graphics.FONT_SMALL,
-                 "RESET TRIP B?", colorFg());
+                 "RESET " + selectedTripLabel() + "?", colorFg());
         dc.setColor(accent(), Graphics.COLOR_TRANSPARENT);
         dc.drawRectangle(42, 88, 156, 62);
         fitLabel(dc, 120, 106, 140, Graphics.FONT_SMALL, Graphics.FONT_XTINY,
@@ -880,18 +924,18 @@ class MountainHudView extends WatchUi.View {
     }
     function isMusicPage() { return _page == MUSIC; }
     function isTripPage() { return _page == TRIP_SUMMARY; }
-    function tripBContext() { return _page == TRIP_SUMMARY && _selectedTripB; }
+    function savedTripContext() { return _page == TRIP_SUMMARY && _selectedSavedTrip != null; }
     function holdTrip() {
-        if (!tripBContext()) { return false; }
-        _resetConfirm = true;
+        if (!savedTripContext()) { return false; }
+        _optionsOpen = true;
         _resetConfirmAt = now();
         _holdArmed = true;
         WatchUi.requestUpdate();
         return true;
     }
     function menuTrip() {
-        if (!tripBContext()) { return false; }
-        _resetConfirm = true;
+        if (!savedTripContext()) { return false; }
+        _optionsOpen = true;
         _resetConfirmAt = now();
         WatchUi.requestUpdate();
         return true;
@@ -902,15 +946,15 @@ class MountainHudView extends WatchUi.View {
         return true;
     }
     function cancelReset() {
-        if (!_resetConfirm) { return false; }
+        if (!_resetConfirm && !_optionsOpen) { return false; }
         _resetConfirm = false;
+        _optionsOpen = false;
         WatchUi.requestUpdate();
         return true;
     }
-    function confirmTripBReset() {
-        _tripB.reset(fresh() && _quality >= Position.QUALITY_USABLE && _coords != null);
+    function confirmSavedTripReset() {
+        _selectedSavedTrip.reset(fresh() && _quality >= Position.QUALITY_USABLE && _coords != null);
         _resetConfirm = false;
-        _selectedTripB = true;
         WatchUi.requestUpdate();
     }
     function togglePage() {
@@ -939,8 +983,21 @@ class MountainHudView extends WatchUi.View {
             WatchUi.requestUpdate();
             return;
         }
+        if (_optionsOpen) {
+            if (x >= 42 && x <= 198 && y >= 64 && y <= 116) {
+                _selectedSavedTrip.setPaused(!_selectedSavedTrip.paused,
+                    fresh() && _quality >= Position.QUALITY_USABLE && _coords != null);
+                _optionsOpen = false;
+            } else if (x >= 42 && x <= 198 && y >= 126 && y <= 178) {
+                _optionsOpen = false;
+                _resetConfirm = true;
+                _resetConfirmAt = now();
+            } else { _optionsOpen = false; }
+            WatchUi.requestUpdate();
+            return;
+        }
         if (_resetConfirm) {
-            if (x >= 42 && x <= 198 && y >= 88 && y <= 150) { confirmTripBReset(); }
+            if (x >= 42 && x <= 198 && y >= 88 && y <= 150) { confirmSavedTripReset(); }
             else { _resetConfirm = false; }
             WatchUi.requestUpdate();
             return;
@@ -956,7 +1013,9 @@ class MountainHudView extends WatchUi.View {
                 sendMusic(x < 120 ? "play" : "pause");
             }
         } else if (_page == TRIP_SUMMARY) {
-            _selectedTripB = !_selectedTripB;
+            if (_selectedSavedTrip == null) { _selectedSavedTrip = _tripB; }
+            else if (_selectedSavedTrip == _tripB) { _selectedSavedTrip = _tripC; }
+            else { _selectedSavedTrip = null; }
         } else if (_page == GPS_HEADING || _page == ROAD_GRADE || _page == COUNTY) {
             togglePage();
         }

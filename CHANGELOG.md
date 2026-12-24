@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Trip C:** Tap Trip Summary to cycle A → B → C → A. A still tracks the current session, and B keeps its saved totals. C starts empty and works like B across app restarts. Hold B or C and confirm to reset only the selected counter. See the [trip guide](docs/trips.md).
+- **Pause B and C:** Hold B or C to open an options screen with Pause/Resume and Reset. A paused trip stops counting time, distance, climb, and max elevation, and stays paused across restarts.
+
 ## v0.1.1 (2026-12-20)
 
 - **Clock:** The main dashboard draws hour and minute hands across the whole screen like an analog clock, centered on the display and using the local time. The hands are gray and sit behind the text so the dashboard data stays readable.

@@ -4,7 +4,7 @@ Verification status and known gaps. The simulator procedure is in [Trip Summary 
 
 ## Check Trip Summary screen presses in the simulator
 
-Both target simulators passed A/B switching and the two-step Trip B reset: tapping outside the box kept the recorded distance; tapping inside cleared B and left A intact. The [simulator procedure and results](trip-summary-check.md) show how to repeat the check. This does not verify physical-watch gestures, restore after a restart, or save-error recovery.
+Before Trip C was added, both target simulators passed A/B switching and the two-step Trip B reset: tapping outside the box kept the recorded distance; tapping inside cleared B and left A intact. The [simulator procedure and results](trip-summary-check.md) include the expanded A/B/C checks, which have not yet been run. This does not verify physical-watch gestures, restore after a restart, or save-error recovery.
 
 ## Check the County screen
 

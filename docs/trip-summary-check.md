@@ -4,17 +4,19 @@ Use the Garmin simulator to test the full input path. Calling `MountainHudView.t
 
 ## Procedure
 
-[Build and launch the app](../README.md#build-and-simulate) once for `vivoactive3` and once for `vivoactive3m`. Leave Spotify unconfigured. Use disposable simulator trip data: step 4 clears Trip B.
+[Build and launch the app](setup.md#build-and-simulate) once for `vivoactive3` and once for `vivoactive3m`. Leave Spotify unconfigured. Use disposable simulator trip data: these checks clear both saved trips.
 
-1. From the dashboard, drag **down** on the face to reach `TRIP A DISTANCE`. Click the center of the **face**, not the side button. Check that the title changes to `TRIP B DISTANCE` without changing the theme or leaving the page. Click again for A, then again for B.
-2. Under **Settings > Set GPS Quality**, choose **Usable**. Open **Simulation > Activity Data**, choose **Data Simulation**, and press play. Once both trips have accumulated distance (about a minute), pause playback, close the dialog, and wait 10 seconds for the fix to go stale. Note the nonzero B distance so an accidental reset will be visible.
+1. From the dashboard, drag **down** on the face to reach `TRIP A DISTANCE`. Click the center of the **face**, not the side button. Check that the title changes to `TRIP B DISTANCE` without changing the theme or leaving the page. Click again for C, then A, then B.
+2. Under **Settings > Set GPS Quality**, choose **Usable**. Open **Simulation > Activity Data**, choose **Data Simulation**, and press play. Once all three trips have accumulated distance (about a minute), pause playback, close the dialog, and wait 10 seconds for the fix to go stale. Note the nonzero B distance so an accidental reset will be visible.
 3. Hold the center of the face for about a second and release. `RESET TRIP B?` should stay on screen after release. Within 10 seconds, click **above** `TAP TO CONFIRM`. The prompt should close with B still selected and its distance unchanged.
-4. Hold and release again. This time click **inside** `TAP TO CONFIRM`. B should show `--` for distance with no fresh fix. Click once to switch to A and check that A still shows its accumulated distance. Drag **up** to return to the dashboard.
+4. Hold and release again. This time click **inside** `TAP TO CONFIRM`. B should show `--` for distance with no fresh fix. Tap through C and A. Both should retain their accumulated distance.
+5. Resume movement until B has accumulated distance again. Pause and wait for the fix to go stale. Select C, open `RESET TRIP C?`, and confirm. Verify C clears while A and B retain their distance. On Road Grade, check the climb label matches the selected trip.
+6. Resume movement until C has a nonzero distance distinct from B. Note both totals, stop simulated GPS, then exit and relaunch without clearing storage. Verify A starts fresh and B and C each restore their own totals.
 
 ## Recorded result
 
-At `e91f0d4`, builds made with SDK 9.3.1 passed this check in the SDK 9.3.0 simulator. The outside tap preserved 0.3 mi on `vivoactive3` (API 3.1.6) and 0.4 mi on `vivoactive3m` (API 3.2.0). The inside tap cleared only B. The simulated side button did not change the selected trip or theme.
+For the earlier A/B-only procedure at `e91f0d4`, builds made with SDK 9.3.1 passed this check in the SDK 9.3.0 simulator. The outside tap preserved 0.3 mi on `vivoactive3` (API 3.1.6) and 0.4 mi on `vivoactive3m` (API 3.2.0). The inside tap cleared only B. The simulated side button did not change the selected trip or theme.
 
-This check does not cover physical-watch input, Trip B restore after a restart, recovery from a save error, or live Spotify playback. For everyday controls and storage behavior, see [Trip A and Trip B](../README.md#trip-a-and-trip-b).
+The expanded A/B/C procedure has not yet been run. For everyday controls and storage behavior, see [Trips A, B, and C](trips.md).
 
 [Back to README](../README.md)
