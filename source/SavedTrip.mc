@@ -3,7 +3,8 @@ using Toybox.Lang;
 using Toybox.System;
 
 // Only the totals cross a process boundary. The view owns all GPS samples.
-class TripB {
+class SavedTrip {
+    var _storageKey;
     var distance = 0.0d;
     var climb = 0.0d;
     var maximum = null;
@@ -19,7 +20,8 @@ class TripB {
     var _climbAlt = null;
     var _climbDistance = 0.0d;
 
-    function initialize() {
+    function initialize(storageKey) {
+        _storageKey = storageKey;
         _attemptAt = System.getTimer();
         restore();
     }
@@ -39,7 +41,7 @@ class TripB {
 
     function restore() {
         try {
-            var r = Storage.getValue("trip_b");
+            var r = Storage.getValue(_storageKey);
             if (r instanceof Lang.Dictionary && valid(r)) {
                 distance += r["distance_m"];
                 _climbDistance += r["distance_m"];
@@ -97,7 +99,7 @@ class TripB {
             if (_restorePending) { return; }
         }
         try {
-            Storage.setValue("trip_b", {"version" => 1, "distance_m" => distance,
+            Storage.setValue(_storageKey, {"version" => 1, "distance_m" => distance,
                 "active_s" => _seconds, "climb_m" => climb, "max_elevation_m" => maximum});
             _dirty = false;
             saveError = false;

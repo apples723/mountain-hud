@@ -1,15 +1,12 @@
-# Trip A and Trip B
+# Trips A, B, and C
 
-Trip Summary behavior, Trip B persistence, saving, and reset. Page navigation is covered in [Dashboard and data pages](usage.md).
+Swipe down from the dashboard to Trip Summary. Tap the face to cycle **A → B → C → A**. All three keep counting regardless of which one you view. The Road Grade page shows climb for the selected trip; switching trips does not change road grade or ascent rate. Each launch starts with A selected.
 
-The Trip Summary page shows one trip at a time, labeled `TRIP A DISTANCE` or `TRIP B DISTANCE`. The app opens on Trip A each launch. The selection is not saved.
+- **Trip A** is the current session. Its timer starts at the first usable GPS fix. It has no manual reset and starts over when the app process restarts.
+- **Trips B and C** each keep distance, active time, climb, and maximum elevation across restarts. Their clocks start at the first usable fix after the app is shown and pause while it is hidden. Neither credits distance across a gap or restart. Both use the same GPS and elevation rules as A.
+For example, reset B at the start of each day and C at the start of a road trip. Reopening the app starts a new A session without losing the day or road-trip totals.
 
-- **Switch trips:** tap the Trip Summary face once to switch trips. The title changes between `TRIP A DISTANCE` and `TRIP B DISTANCE`; the theme stays the same. The side button is not the trip switch.
-- **Road grade page:** the climb column is labeled `TRIP A CLIMB` or `TRIP B CLIMB` and follows the trip selected on the Trip Summary page. Road grade and ascent rate are not affected.
-- **Trip A:** memory-only, as described in [Dashboard and data pages](usage.md). It has no reset control and starts over when the app process restarts.
-- **Trip B:** uses the same distance, climb, and maximum elevation rules as Trip A, but its totals survive app restarts. Only these aggregates are stored (in Connect IQ `Application.Storage`, key `trip_b`): a format version, distance, active seconds, climb, and maximum elevation (empty until known). No coordinates, routes, or per-sample data are stored. A stored record that fails validation is ignored.
-- **Trip B timer:** counts only while the app is visible, and starts at the first usable GPS fix after the app is shown. Unlike Trip A, it does not count time while the app is hidden. Distance is not credited across a gap or restart.
-- **Saving:** Trip B checkpoints about every 60 seconds while the app runs, and again when the app is hidden or stopped. If a save fails, the selected Trip B summary replaces the `MAX ELEV` line with `TRIP B SAVE ERROR`, and the app retries at the next checkpoint. The warning clears after a successful save.
-- **Reset Trip B:** touch and hold the Trip B summary (or press Menu) to open the `RESET TRIP B?` confirmation, then tap inside the `TAP TO CONFIRM` box to zero Trip B. Back, changing page, tapping outside the box, or waiting 10 seconds cancels without resetting. Holding on Trip A does nothing. If no fresh usable GPS fix is available at reset, the Trip B timer waits for the next fix.
+- **Reset B or C:** Hold the selected trip’s summary (or press Menu), check the trip letter in the prompt, then tap inside `TAP TO CONFIRM`. Only that trip resets. Back, changing page, tapping outside the box, or waiting 10 seconds cancels. Without a fresh usable fix, the reset trip’s timer waits for the next one.
+- **Storage:** B keeps its existing `trip_b` record. C starts empty and uses `trip_c`. Each record contains only a format version and the totals, never coordinates or routes. An invalid record is ignored. Each trip saves about every 60 seconds and when hidden or stopped. If saving fails, the affected trip’s summary shows `SAVE ERROR` in place of maximum elevation until a checkpoint succeeds.
 
 [Back to README](../README.md)
