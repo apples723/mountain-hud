@@ -9,6 +9,7 @@ class SavedTrip {
     var climb = 0.0d;
     var maximum = null;
     var saveError = false;
+    var paused = false;
 
     var _seconds = 0;
     var _fractionMs = 0;
@@ -47,6 +48,7 @@ class SavedTrip {
                 _climbDistance += r["distance_m"];
                 climb += r["climb_m"];
                 _seconds += r["active_s"];
+                paused = r["paused"] == true;
                 var alt = r["max_elevation_m"];
                 if (alt != null && (maximum == null || alt > maximum)) { maximum = alt; }
             }
@@ -61,7 +63,7 @@ class SavedTrip {
     }
 
     function startClock() {
-        if (_clockAt == null) { _clockAt = System.getTimer(); }
+        if (!paused && _clockAt == null) { _clockAt = System.getTimer(); }
     }
 
     // Subtract nearby 32-bit timer readings before adding the remainder.
@@ -91,6 +93,19 @@ class SavedTrip {
         checkpoint(at);
     }
 
+    // Pausing freezes time, distance, climb, and max elevation. Resuming
+    // waits for the next usable fix and never credits the paused stretch.
+    function setPaused(value, startNow) {
+        if (value == paused) { return; }
+        if (value) { advanceClock(System.getTimer()); _clockAt = null; }
+        else if (startNow) { _clockAt = System.getTimer(); }
+        paused = value;
+        _climbAlt = null;
+        _climbDistance = distance;
+        _dirty = true;
+        checkpoint(System.getTimer());
+    }
+
     function checkpoint(at) {
         if (!_dirty && !saveError) { return; }
         _attemptAt = at;
@@ -100,7 +115,8 @@ class SavedTrip {
         }
         try {
             Storage.setValue(_storageKey, {"version" => 1, "distance_m" => distance,
-                "active_s" => _seconds, "climb_m" => climb, "max_elevation_m" => maximum});
+                "active_s" => _seconds, "climb_m" => climb, "max_elevation_m" => maximum,
+                "paused" => paused});
             _dirty = false;
             saveError = false;
         } catch (e) {
@@ -115,7 +131,7 @@ class SavedTrip {
         maximum = null;
         _seconds = 0;
         _fractionMs = 0;
-        _clockAt = startNow ? System.getTimer() : null;
+        _clockAt = (startNow && !paused) ? System.getTimer() : null;
         _climbAlt = null;
         _climbDistance = 0.0d;
         _distanceReady = false;
@@ -126,13 +142,14 @@ class SavedTrip {
 
     // A reset between shared anchors must not credit the crossing segment.
     function advanceAnchor(meters) {
-        if (_distanceReady) { distance += meters; }
+        if (_distanceReady && !paused) { distance += meters; }
         _distanceReady = true;
     }
 
     function breakClimb() { _climbAlt = null; }
 
     function vertical(alt, moving) {
+        if (paused) { return; }
         if (maximum == null || alt > maximum) { maximum = alt; }
         if (!moving) { return; }
         if (_climbAlt != null) {
