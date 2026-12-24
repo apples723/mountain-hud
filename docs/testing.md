@@ -6,6 +6,12 @@ Verification status and known gaps. The simulator procedure is in [Trip Summary 
 
 Both target simulators passed A/B switching and the two-step Trip B reset: tapping outside the box kept the recorded distance; tapping inside cleared B and left A intact. The [simulator procedure and results](trip-summary-check.md) show how to repeat the check. This does not verify physical-watch gestures, restore after a restart, or save-error recovery.
 
+## Check the County screen
+
+On each target, swipe up from Road Grade to County (third dot), then up to Trip Summary. Reverse the gestures. With a connected phone and a simulated fix at `39.7392, -104.9903`, expect `Denver County` and `CO`. Move to a fix more than 500 m away: the old county should disappear before the next result. At `51.5074, -0.1278` (outside the U.S.), expect `Unavailable` after the request finishes.
+
+Disconnect the phone: the county should read `Phone offline`, while coordinates, speed and watch time continue. Stop GPS updates for more than eight seconds: coordinates, speed and heading should become `--`, with time still visible. With fresh updates but speed below 2 m/s, only heading should be suppressed. Verify that long county names fit in both themes.
+
 ## Other checks
 
 - A prior revision of the Garmin app was built successfully, sideloaded, and launched on a physical original vívoactive 3 (`vivoactive3`). The speed-display revision compiled successfully for both configured targets, and its dashboard footer was visually checked and confirmed readable. These prior results do not validate the added heading, grade, or trip pages, every dashboard behavior, physical vívoactive 3 Music (`vivoactive3m`) compatibility, or Spotify.
