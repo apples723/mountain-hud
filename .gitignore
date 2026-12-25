@@ -1,1 +1,12 @@
 bin/
+
+# Signing keys: keep outside the repository
+developer_key
+*.der
+*.pem
+
+# Spotify bridge secrets and local state
+.env
+tokens.json
+spotify-bridge/.venv/
+__pycache__/

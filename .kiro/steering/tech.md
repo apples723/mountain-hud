@@ -45,7 +45,7 @@ Use one worker because locking, rate limiting, and access-token caching are proc
 - Watch configuration is compile-time in `source/Config.mc`; changes require rebuilding and sideloading.
 - `.env.example` documents `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `HUD_BRIDGE_TOKEN`, and `TOKEN_FILE`. The code does not load `.env`; export values or inject them through the process manager.
 - `HUD_BRIDGE_TOKEN` must contain at least 32 characters. Use a strong random value.
-- Keep `.env`, `tokens.json`, developer keys, Spotify secrets, and real tokens out of Git and logs. The existing `.gitignore` excludes these common local files.
+- Keep `.env`, `tokens.json`, developer keys, Spotify secrets, and real tokens out of Git and logs. `.gitignore` excludes `developer_key`, `*.der`, `*.pem`, `.env`, and `tokens.json`. The root `developer_key` file was tracked before it was untracked; treat that key as exposed (see the [changelog](../../CHANGELOG.md)).
 - Never read, print, copy, or commit `developer_key`, real `.env` files, token files, private keys, or authorization headers.
 - `authorize.py` uses `http://127.0.0.1:8888/callback`, requests only `user-modify-playback-state`, and writes the refresh token to `TOKEN_FILE` with mode `0600`.
 

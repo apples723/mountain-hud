@@ -39,6 +39,6 @@ The UI has no XML layouts or per-device resource variants. Both targets use impe
 - `.kiro/steering/tech.md`: Stack, commands, security rules, deployment assumptions, and validation expectations.
 - `.kiro/steering/structure.md`: This file; use it to locate responsibilities before editing.
 - `.agents/tasks/mountainhud-project-overview.md`: Detailed repository investigation and evidence summary. Recheck live source before relying on it after future changes.
-- `.gitignore`: Generated build output, signing keys, Python environments/cache, `.env`, and `tokens.json` exclusions.
+- `.gitignore`: Exclusions for `bin/`, signing keys (`developer_key`, `*.der`, `*.pem`), Python environments/cache, `.env`, and `tokens.json`.
 
 Keep Garmin behavior in `source/`, display assets and user-visible resource strings in `resources/`, bridge runtime and tests in `spotify-bridge/`, and user instructions in `docs/`, indexed from `README.md`. When behavior changes, update the matching `docs/` page and `CHANGELOG.md`. Do not add secrets or generated PRGs to documentation or source control.
