@@ -12,8 +12,9 @@ class MountainHudView extends WatchUi.View {
     const DASH = 0;
     const GPS_HEADING = 1;
     const ROAD_GRADE = 2;
-    const TRIP_SUMMARY = 3;
-    const MUSIC = 4;
+    const COUNTY = 3;
+    const TRIP_SUMMARY = 4;
+    const MUSIC = 5;
 
     var _timer;
     var _shown = false;
@@ -30,6 +31,13 @@ class MountainHudView extends WatchUi.View {
     var _attemptAt = 0;
     var _weatherPending = false;
     var _weatherMessage = "WAIT GPS";
+    var _countyCoords = null; // Snapshot for the serialized request, never stored.
+    var _countyName = null;
+    var _countyState = null;
+    var _countyAttemptAt = 0;
+    var _countyPending = false;
+    var _countyStatus = "Locating...";
+
     var _musicPending = false;
     var _musicMessage = "Parked use only";
     var _lastMusicAt = 0;
@@ -135,6 +143,7 @@ class MountainHudView extends WatchUi.View {
             (_weatherAt == 0 || now() - _weatherAt >= HudConfig.WEATHER_SECONDS)) {
             requestWeather();
         }
+        if (_page == COUNTY) { updateCounty(); }
         if (_holdArmed && now() - _resetConfirmAt >= 2) { _holdArmed = false; }
         if ((_resetConfirm || _optionsOpen) && now() - _resetConfirmAt >= 10) {
             _resetConfirm = false;
@@ -189,6 +198,52 @@ class MountainHudView extends WatchUi.View {
             }
         }
         if (_shown) { WatchUi.requestUpdate(); }
+    }
+
+    function nearCountySample() {
+        return _countyCoords != null && _coords != null &&
+            distanceMeters(_countyCoords, _coords) <= 500;
+    }
+
+    function updateCounty() {
+        if (!HudConfig.COUNTY_ENABLED || _countyPending || !fresh() || !phone()) { return; }
+        var age = now() - _countyAttemptAt;
+        if (age >= 0 && age < 15) { return; }
+        if (_countyName != null && nearCountySample() && age >= 0 && age < 300 &&
+            distanceMeters(_countyCoords, _coords) < 50) { return; }
+        _countyCoords = _coords;
+        _countyAttemptAt = now();
+        _countyName = null;
+        _countyState = null;
+        _countyPending = true;
+        _countyStatus = "Looking up...";
+        try {
+            Communications.makeWebRequest("https://geo.fcc.gov/api/census/block/find",
+                { "latitude" => _countyCoords[0].format("%.4f"),
+                  "longitude" => _countyCoords[1].format("%.4f"), "format" => "json" },
+                { :method => Communications.HTTP_REQUEST_METHOD_GET,
+                  :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON },
+                method(:onCounty));
+        } catch (e) {
+            _countyPending = false;
+            _countyStatus = "Unavailable";
+        }
+    }
+
+    function onCounty(code as Lang.Number, data as Communications.ContentType or Null) as Void {
+        _countyPending = false;
+        _countyStatus = "Unavailable";
+        if (code == 200 && data instanceof Lang.Dictionary) {
+            var county = data["County"];
+            var state = data["State"];
+            if (county instanceof Lang.Dictionary && state instanceof Lang.Dictionary &&
+                county["name"] instanceof Lang.String && county["name"].length() > 0 &&
+                state["code"] instanceof Lang.String && state["code"].length() == 2) {
+                _countyName = county["name"];
+                _countyState = state["code"];
+            }
+        }
+        if (_shown && _page == COUNTY) { WatchUi.requestUpdate(); }
     }
 
     function cardinal(angle) {
@@ -502,8 +557,8 @@ class MountainHudView extends WatchUi.View {
     }
     function drawDots(dc, selected) {
         dc.setColor(mint(), Graphics.COLOR_TRANSPARENT);
-        for (var i = 0; i < 3; i += 1) {
-            var x = 110 + i * 10;
+        for (var i = 0; i < 4; i += 1) {
+            var x = 105 + i * 10;
             if (i == selected) { dc.fillCircle(x, 225, 3); }
             else { dc.drawCircle(x, 225, 3); }
         }
@@ -522,6 +577,7 @@ class MountainHudView extends WatchUi.View {
         }
         if (_page == GPS_HEADING) { drawHeadingPage(dc); }
         else if (_page == ROAD_GRADE) { drawGradePage(dc); }
+        else if (_page == COUNTY) { drawCountyPage(dc); }
         else if (_page == TRIP_SUMMARY) { drawTripPage(dc); }
         else if (_page == MUSIC) { drawMusic(dc); }
         else { drawDash(dc); }
@@ -637,6 +693,47 @@ class MountainHudView extends WatchUi.View {
         fitLabel(dc, 120, 200, 170, Graphics.FONT_XTINY, Graphics.FONT_XTINY,
                  status, mint());
         drawDots(dc, 0);
+    }
+
+    function drawCountyPage(dc) {
+        var live = fresh() && _coords != null;
+        var name = _countyStatus;
+        var title = "COUNTY";
+        if (!HudConfig.COUNTY_ENABLED) { name = "Lookup off"; }
+        else if (!live) { name = "Waiting for GPS"; }
+        else if (!phone()) { name = "Phone offline"; }
+        else if (_countyName != null) {
+            name = "Updating...";
+            if (nearCountySample()) {
+                name = _countyName;
+                title += " / " + _countyState;
+            }
+        }
+        label(dc, 120, 12, Graphics.FONT_XTINY, title, accent());
+        var font = Graphics.FONT_SMALL;
+        if (dc.getTextDimensions(name, font)[0] > 180) {
+            font = Graphics.FONT_XTINY;
+            var fullName = name;
+            var end = name.length();
+            while (end > 0 && dc.getTextDimensions(name, font)[0] > 180) {
+                end -= 1;
+                name = fullName.substring(0, end) + "...";
+            }
+        }
+        label(dc, 120, 39, font, name, colorFg());
+        label(dc, 120, 74, Graphics.FONT_SMALL,
+              "Lat  " + (live ? _coords[0].format("%.4f") : "--"), colorFg());
+        label(dc, 120, 101, Graphics.FONT_SMALL,
+              "Lon  " + (live ? _coords[1].format("%.4f") : "--"), colorFg());
+        var speed = live && _speed != null ? roundInt(_speed * 2.236936).format("%d") : "--";
+        var heading = live && _heading != null ? cardinal(_heading) + " " +
+            (roundInt(_heading) % 360).format("%03d") + "°" : "--";
+        fitLabel(dc, 120, 142, 212, Graphics.FONT_SMALL, Graphics.FONT_XTINY,
+                 speed + " MPH  /  " + heading, mint());
+        var time = System.getClockTime();
+        label(dc, 120, 178, Graphics.FONT_MEDIUM,
+              time.hour.format("%02d") + ":" + time.min.format("%02d"), colorFg());
+        drawDots(dc, 2);
     }
 
     function drawVehicle(dc) {
@@ -792,7 +889,7 @@ class MountainHudView extends WatchUi.View {
         if (_selectedSavedTrip != null && _selectedSavedTrip.saveError) { maximum = selectedTripLabel() + " SAVE ERROR"; }
         fitLabel(dc, 120, 201, 170, Graphics.FONT_XTINY, Graphics.FONT_XTINY,
                  maximum, mint());
-        drawDots(dc, 2);
+        drawDots(dc, 3);
     }
 
     function drawSavedTripOptions(dc) {
@@ -919,7 +1016,7 @@ class MountainHudView extends WatchUi.View {
             if (_selectedSavedTrip == null) { _selectedSavedTrip = _tripB; }
             else if (_selectedSavedTrip == _tripB) { _selectedSavedTrip = _tripC; }
             else { _selectedSavedTrip = null; }
-        } else if (_page == GPS_HEADING || _page == ROAD_GRADE) {
+        } else if (_page == GPS_HEADING || _page == ROAD_GRADE || _page == COUNTY) {
             togglePage();
         }
         WatchUi.requestUpdate();

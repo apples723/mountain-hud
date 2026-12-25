@@ -8,7 +8,7 @@ MountainHUD turns a vívoactive 3 (`vivoactive3`) or vívoactive 3 Music (`vivoa
 
 - Live GPS speed in mph while the position fix is fresh; unavailable or stale speed is shown as `--`.
 - Live GPS course over ground: 16 compass directions and degrees referenced to true north. Below 2 m/s (~4.5 mph) course is intentionally hidden; this is not a magnetic compass. GPS position fixes are aged out after eight seconds.
-- Three additional data pages show GPS heading and status, filtered road grade/climbing, and a trip summary that shows Trip A, B, or C. The three position dots appear only on these added pages and do not include the dashboard or Spotify.
+- Four additional data pages show GPS heading and status, filtered road grade/climbing, U.S. county and state, and a trip summary that shows Trip A, B, or C. The four position dots appear only on these added pages and do not include the dashboard or Spotify.
 - GPS elevation in feet (only with a usable three-dimensional fix). Not a calibrated barometric altimeter.
 - Estimated outdoor air temperature from Open-Meteo, through Garmin Connect's phone-backed HTTPS proxy. Refresh every 15 minutes after success, retry unsuccessful requests no faster than 60 seconds. Cached temperatures are identified as offline or stale. Temperature is not a live vehicle sensor and may differ substantially at elevation or after driving to a different area.
 - Day/night color palettes; fixed round-screen layout.
