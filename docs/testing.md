@@ -22,7 +22,7 @@ The simulator could not run in that environment (glibc 2.38 and the GTK/WebKit l
 
 ## Unit tests
 
-`test/TripComputerTest.mc` holds Connect IQ unit tests for `TripComputer` and `SavedTrip`. They assert totals only, and use the storage keys `test_trip_b` and `test_trip_c`, so simulator data in `trip_b` and `trip_c` is not touched. Release builds use `monkey.jungle` alone and do not include them. Compile and run them with:
+`test/TripComputerTest.mc` holds Connect IQ unit tests for `TripComputer` and `SavedTrip`. They assert totals only (distance, climb, maximum altitude, and one grade range), and use the storage keys `test_trip_b` and `test_trip_c`, so simulator data in `trip_b` and `trip_c` is not touched. Release builds use `monkey.jungle` alone and do not include them. Compile and run them with:
 
 ```bash
 monkeyc -f "monkey.jungle;test.jungle" -d vivoactive3 -y "$GARMIN_KEY" -o bin/MountainHUD-vivoactive3-test.prg -t
@@ -30,11 +30,17 @@ connectiq &
 monkeydo bin/MountainHUD-vivoactive3-test.prg vivoactive3 -t
 ```
 
-The three tests cover:
+The tests cover:
 
 - Stationary jitter of about 1 m for 60 seconds adds no distance to Trip A, B or C.
-- A GPS gap longer than 8 seconds is excluded: the total equals the distance inside the two continuous stretches.
+- A GPS gap longer than 8 seconds is excluded. The segment across the gap is 200 m in 10 seconds at a reported 20 m/s, so only the elapsed-time rule rejects it.
+- A 100 m jump in 1 second (above 75 m/s) is excluded. Its anchor speed matches the reported speed, so only the jump rule rejects it.
 - Resetting B between two distance anchors drops the segment that crossed the reset while C keeps counting and matches Trip A.
+- 1 m altitude noise on a flat road adds no climb to Trip A, B or C, and the maximum altitude stays within the noise.
+- A steady 10% ascent adds climb within a wide range, Trip B and C climb equal Trip A climb, and the maximum altitude and grade fall in expected ranges.
+- A single 50 m altitude spike is rejected by the altitude step filter, so the maximum stays at 1000 m.
+
+The 3-sample stability gate and the exact 3 m climb threshold are not asserted individually. The ranges above are derived by hand from the code, not from a run.
 
 On 2026-12-25 the tests compiled for both targets but were not executed, because the simulator could not run in that environment.
 
