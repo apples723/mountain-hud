@@ -20,6 +20,24 @@ These builds used hand-written, compile-only device profiles, because the offici
 
 The simulator could not run in that environment (glibc 2.38 and the GTK/WebKit libraries were missing, and there were no device simulator files). The Trip Summary A/B/C procedure, the County checks and `monkeydo` were therefore not run, and no runtime memory was measured.
 
+## Unit tests
+
+`test/TripComputerTest.mc` holds Connect IQ unit tests for `TripComputer` and `SavedTrip`. They assert totals only, and use the storage keys `test_trip_b` and `test_trip_c`, so simulator data in `trip_b` and `trip_c` is not touched. Release builds use `monkey.jungle` alone and do not include them. Compile and run them with:
+
+```bash
+monkeyc -f "monkey.jungle;test.jungle" -d vivoactive3 -y "$GARMIN_KEY" -o bin/MountainHUD-vivoactive3-test.prg -t
+connectiq &
+monkeydo bin/MountainHUD-vivoactive3-test.prg vivoactive3 -t
+```
+
+The three tests cover:
+
+- Stationary jitter of about 1 m for 60 seconds adds no distance to Trip A, B or C.
+- A GPS gap longer than 8 seconds is excluded: the total equals the distance inside the two continuous stretches.
+- Resetting B between two distance anchors drops the segment that crossed the reset while C keeps counting and matches Trip A.
+
+On 2026-12-25 the tests compiled for both targets but were not executed, because the simulator could not run in that environment.
+
 ## Other checks
 
 - A prior revision of the Garmin app was built successfully, sideloaded, and launched on a physical original vívoactive 3 (`vivoactive3`). The speed-display revision compiled successfully for both configured targets, and its dashboard footer was visually checked and confirmed readable. These prior results do not validate the added heading, grade, or trip pages, every dashboard behavior, physical vívoactive 3 Music (`vivoactive3m`) compatibility, or Spotify.

@@ -42,26 +42,7 @@ class MountainHudView extends WatchUi.View {
     var _musicMessage = "Parked use only";
     var _lastMusicAt = 0;
 
-    var _tripStartAt = 0;
-    var _tripDistance = 0.0;
-    var _sampleCoords = null;
-    var _sampleAt = 0;
-    var _distanceCoords = null;
-    var _distanceAt = 0;
-    var _filteredAlt = null;
-    var _altSamples = 0;
-    var _filteredAltAt = 0;
-    var _tripClimb = 0.0;
-    var _climbAlt = null;
-    var _climbDistance = 0.0;
-    var _maxAlt = null;
-    var _gradeAt = 0;
-    var _gradeDistance = 0.0;
-    var _gradeAlt = null;
-    var _grade = null;
-    var _ascentRate = null;
-    var _trend = null;
-
+    var _trip;
     var _tripB;
     var _tripC;
     var _selectedSavedTrip = null; // null selects the session-only Trip A.
@@ -75,12 +56,13 @@ class MountainHudView extends WatchUi.View {
         _timer = new Timer.Timer();
         _tripB = new SavedTrip("trip_b");
         _tripC = new SavedTrip("trip_c");
+        _trip = new TripComputer([_tripB, _tripC]);
     }
 
     function onShow() as Void {
         _shown = true;
         _fixAt = 0;
-        breakTripContinuity();
+        _trip.breakContinuity();
         Position.enableLocationEvents(Position.LOCATION_CONTINUOUS, method(:onPosition));
         _timer.start(method(:tick), 1000, true);
     }
@@ -89,7 +71,7 @@ class MountainHudView extends WatchUi.View {
         _shown = false;
         _timer.stop();
         Position.enableLocationEvents(Position.LOCATION_DISABLE, null);
-        breakTripContinuity();
+        _trip.breakContinuity();
         _resetConfirm = false;
         _optionsOpen = false;
         _holdArmed = false;
@@ -109,7 +91,7 @@ class MountainHudView extends WatchUi.View {
         _quality = info.accuracy;
         if (info.position == null || _quality < Position.QUALITY_POOR) {
             _fixAt = 0;
-            breakTripContinuity();
+            _trip.breakContinuity();
             return;
         }
         _fixAt = now();
@@ -127,7 +109,7 @@ class MountainHudView extends WatchUi.View {
             while (angle >= 360.0) { angle -= 360.0; }
             _heading = angle;
         }
-        updateTrip(info, _fixAt);
+        _trip.sample(_coords, _speed, info.altitude, _quality >= Position.QUALITY_USABLE, _fixAt);
         if (_shown) { WatchUi.requestUpdate(); }
     }
 
@@ -202,7 +184,7 @@ class MountainHudView extends WatchUi.View {
 
     function nearCountySample() {
         return _countyCoords != null && _coords != null &&
-            distanceMeters(_countyCoords, _coords) <= 500;
+            Geo.distanceMeters(_countyCoords, _coords) <= 500;
     }
 
     function updateCounty() {
@@ -210,7 +192,7 @@ class MountainHudView extends WatchUi.View {
         var age = now() - _countyAttemptAt;
         if (age >= 0 && age < 15) { return; }
         if (_countyName != null && nearCountySample() && age >= 0 && age < 300 &&
-            distanceMeters(_countyCoords, _coords) < 50) { return; }
+            Geo.distanceMeters(_countyCoords, _coords) < 50) { return; }
         _countyCoords = _coords;
         _countyAttemptAt = now();
         _countyName = null;
@@ -258,213 +240,6 @@ class MountainHudView extends WatchUi.View {
 
     function absValue(n) { return n < 0 ? -n : n; }
     function maxValue(a, b) { return a > b ? a : b; }
-
-    function distanceMeters(a, b) {
-        var lat1 = a[0] * Math.PI / 180.0;
-        var lat2 = b[0] * Math.PI / 180.0;
-        var dlat = lat2 - lat1;
-        var dlonDegrees = b[1] - a[1];
-        while (dlonDegrees > 180.0) { dlonDegrees -= 360.0; }
-        while (dlonDegrees < -180.0) { dlonDegrees += 360.0; }
-        var dlon = dlonDegrees * Math.PI / 180.0;
-        var sinLat = Math.sin(dlat / 2.0);
-        var sinLon = Math.sin(dlon / 2.0);
-        var h = sinLat * sinLat + Math.cos(lat1) * Math.cos(lat2) * sinLon * sinLon;
-        if (h < 0.0) { h = 0.0; }
-        if (h > 1.0) { h = 1.0; }
-        return 12742000.0 * Math.asin(Math.sqrt(h));
-    }
-
-    function breakTripContinuity() {
-        _sampleCoords = null;
-        _sampleAt = 0;
-        _distanceCoords = null;
-        _distanceAt = 0;
-        _filteredAlt = null;
-        _altSamples = 0;
-        _filteredAltAt = 0;
-        _climbAlt = null;
-        _tripB.breakClimb();
-        _tripC.breakClimb();
-        resetGrade();
-    }
-
-    function advanceSavedAnchors(meters) {
-        _tripB.advanceAnchor(meters);
-        _tripC.advanceAnchor(meters);
-    }
-
-    function rebaseTrip(coords, sampleAt) {
-        _sampleCoords = coords;
-        _sampleAt = sampleAt;
-        _distanceCoords = coords;
-        _distanceAt = sampleAt;
-        advanceSavedAnchors(0.0);
-    }
-
-    function resetGrade() {
-        _gradeAt = 0;
-        _gradeDistance = 0.0;
-        _gradeAlt = null;
-        _grade = null;
-        _ascentRate = null;
-        _trend = null;
-    }
-
-    function filterAltitude(rawAltitude, separation, sampleAt) {
-        if (rawAltitude == null) {
-            _altSamples = 0;
-            _filteredAltAt = 0;
-            return false;
-        }
-        if (_filteredAlt == null) {
-            _filteredAlt = rawAltitude;
-            _altSamples = 1;
-            _filteredAltAt = sampleAt;
-            return false;
-        }
-        // Reject a large one-sample altitude step, then smooth accepted data.
-        var limit = maxValue(10.0, separation * 0.30);
-        if (absValue(rawAltitude - _filteredAlt) > limit) {
-            _altSamples = 0;
-            _filteredAltAt = 0;
-            return false;
-        }
-        _filteredAlt = _filteredAlt * 0.80 + rawAltitude * 0.20;
-        _altSamples += 1;
-        _filteredAltAt = sampleAt;
-        return _altSamples >= 3;
-    }
-
-    function updateTrip(info, sampleAt) {
-        if (_quality < Position.QUALITY_USABLE || _coords == null) {
-            breakTripContinuity();
-            return;
-        }
-        if (_tripStartAt == 0) { _tripStartAt = sampleAt; }
-        _tripB.startClock();
-        _tripC.startClock();
-
-        if (_sampleCoords == null) {
-            rebaseTrip(_coords, sampleAt);
-            updateVertical(info.altitude, 0.0, sampleAt, false);
-            return;
-        }
-
-        var elapsed = sampleAt - _sampleAt;
-        var separation = distanceMeters(_sampleCoords, _coords);
-        if (elapsed <= 0 || elapsed > 8 || separation / elapsed > 75.0) {
-            breakTripContinuity();
-            rebaseTrip(_coords, sampleAt);
-            updateVertical(info.altitude, 0.0, sampleAt, false);
-            return;
-        }
-
-        _sampleCoords = _coords;
-        _sampleAt = sampleAt;
-        var acceptedMovement = false;
-        if (_distanceCoords == null) {
-            _distanceCoords = _coords;
-            _distanceAt = sampleAt;
-            advanceSavedAnchors(0.0);
-        } else {
-            // A 5 m anchor prevents point-to-point GPS jitter from becoming distance.
-            var anchorDistance = distanceMeters(_distanceCoords, _coords);
-            if (anchorDistance >= 5.0) {
-                var anchorElapsed = sampleAt - _distanceAt;
-                var anchorSpeed = anchorElapsed > 0 ? anchorDistance / anchorElapsed : 999.0;
-                var plausible = anchorSpeed >= 1.0 && anchorSpeed <= 75.0;
-                if (_speed != null && absValue(anchorSpeed - _speed) > 15.0) {
-                    plausible = false;
-                }
-                if (plausible) {
-                    _tripDistance += anchorDistance;
-                    advanceSavedAnchors(anchorDistance);
-                    acceptedMovement = true;
-                } else {
-                    advanceSavedAnchors(0.0);
-                }
-                _distanceCoords = _coords;
-                _distanceAt = sampleAt;
-            }
-        }
-        updateVertical(info.altitude, separation, sampleAt, acceptedMovement);
-    }
-
-    function updateVertical(rawAltitude, separation, sampleAt, acceptedMovement) {
-        var stable = filterAltitude(rawAltitude, separation, sampleAt);
-        if (!stable) {
-            _climbAlt = null;
-            _tripB.breakClimb();
-            _tripC.breakClimb();
-            resetGrade();
-            return;
-        }
-
-        if (_maxAlt == null || _filteredAlt > _maxAlt) { _maxAlt = _filteredAlt; }
-        _tripB.vertical(_filteredAlt, acceptedMovement);
-        _tripC.vertical(_filteredAlt, acceptedMovement);
-
-        if (_speed == null || _speed < 2.0) {
-            resetGrade();
-        } else {
-            updateGrade(sampleAt);
-        }
-
-        if (acceptedMovement) { updateClimb(); }
-    }
-
-    function updateGrade(sampleAt) {
-        if (_gradeAlt == null) {
-            _gradeAt = sampleAt;
-            _gradeDistance = _tripDistance;
-            _gradeAlt = _filteredAlt;
-            return;
-        }
-        var run = _tripDistance - _gradeDistance;
-        var elapsed = sampleAt - _gradeAt;
-        if (run < 30.0 || elapsed < 5) { return; }
-
-        // Use a 30 m/5 s window and ignore less than 1.5 m of vertical noise.
-        var rise = _filteredAlt - _gradeAlt;
-        if (absValue(rise) < 1.5) { rise = 0.0; }
-        var nextGrade = 100.0 * rise / run;
-        var nextRate = rise / elapsed * 196.850394;
-        if (absValue(nextGrade) > 30.0 || absValue(nextRate) > 3000.0) {
-            _grade = null;
-            _ascentRate = null;
-            _trend = null;
-        } else {
-            _grade = _grade == null ? nextGrade : _grade * 0.75 + nextGrade * 0.25;
-            _ascentRate = _ascentRate == null ? nextRate : _ascentRate * 0.75 + nextRate * 0.25;
-            if (_ascentRate >= 30.0) { _trend = "ASCENDING"; }
-            else if (_ascentRate <= -30.0) { _trend = "DESCENDING"; }
-            else { _trend = "LEVEL"; }
-        }
-        _gradeAt = sampleAt;
-        _gradeDistance = _tripDistance;
-        _gradeAlt = _filteredAlt;
-    }
-
-    function updateClimb() {
-        if (_climbAlt == null) {
-            _climbAlt = _filteredAlt;
-            _climbDistance = _tripDistance;
-            return;
-        }
-        var run = _tripDistance - _climbDistance;
-        if (run < 30.0) { return; }
-        var rise = _filteredAlt - _climbAlt;
-        // Three vertical meters over 30 m keeps small rises and falls from adding climb.
-        if (rise >= 3.0) {
-            _tripClimb += rise;
-            _climbAlt = _filteredAlt;
-            _climbDistance = _tripDistance;
-        } else if (rise <= -3.0) {
-            _climbAlt = _filteredAlt;
-            _climbDistance = _tripDistance;
-        }
-    }
 
     function colorFg() { return _light ? Graphics.COLOR_BLACK : Graphics.COLOR_WHITE; }
     function colorBg() { return _light ? Graphics.COLOR_WHITE : Graphics.COLOR_BLACK; }
@@ -552,8 +327,7 @@ class MountainHudView extends WatchUi.View {
     function liveGrade() {
         return fresh() && _quality >= Position.QUALITY_USABLE &&
             _speed != null && _speed >= 2.0 &&
-            _filteredAltAt == _fixAt && _altSamples >= 3 &&
-            _grade != null && _ascentRate != null;
+            _trip.gradeLive(_fixAt);
     }
     function drawDots(dc, selected) {
         dc.setColor(mint(), Graphics.COLOR_TRANSPARENT);
@@ -782,13 +556,13 @@ class MountainHudView extends WatchUi.View {
         var available = liveGrade();
         fitLabel(dc, 120, 10, 104, Graphics.FONT_XTINY, Graphics.FONT_XTINY,
                  "ROAD GRADE", ac);
-        if (available) { drawGradeValue(dc, _grade); }
+        if (available) { drawGradeValue(dc, _trip.grade()); }
         else { label(dc, 120, 29, Graphics.FONT_LARGE, "--%", fg); }
 
         dc.setColor(silhouetteColor(), Graphics.COLOR_TRANSPARENT);
         for (var x = 42; x <= 198; x += 8) { dc.fillCircle(x, 116, 1); }
         if (available) {
-            var visualGrade = _grade;
+            var visualGrade = _trip.grade();
             if (visualGrade > 15.0) { visualGrade = 15.0; }
             if (visualGrade < -15.0) { visualGrade = -15.0; }
             var visualRise = visualGrade * 1.2;
@@ -805,8 +579,8 @@ class MountainHudView extends WatchUi.View {
                  "ASCENT RATE", ac);
         fitLabel(dc, 168, 137, 104, Graphics.FONT_XTINY, Graphics.FONT_XTINY,
                  selectedTripLabel() + " CLIMB", ac);
-        var ascent = available ? signedWhole(_ascentRate) : "--";
-        var climb = _tripStartAt > 0 ? groupedWhole(_tripClimb * 3.28084) : "--";
+        var ascent = available ? signedWhole(_trip.ascentRate()) : "--";
+        var climb = _trip.started() ? groupedWhole(_trip.climb() * 3.28084) : "--";
         if (_selectedSavedTrip != null) {
             climb = _selectedSavedTrip.started() ? groupedWhole(_selectedSavedTrip.climb * 3.28084) : "--";
         }
@@ -818,7 +592,7 @@ class MountainHudView extends WatchUi.View {
                  "FT/MIN", ac);
         fitLabel(dc, 168, 181, 82, Graphics.FONT_XTINY, Graphics.FONT_XTINY,
                  "FT", ac);
-        var trend = available && _trend != null ? _trend : "NO TREND";
+        var trend = available && _trip.trend() != null ? _trip.trend() : "NO TREND";
         fitLabel(dc, 120, 201, 170, Graphics.FONT_XTINY, Graphics.FONT_XTINY,
                  trend, mint());
         drawDots(dc, 1);
@@ -835,12 +609,12 @@ class MountainHudView extends WatchUi.View {
         fitLabel(dc, 120, 12, 104, Graphics.FONT_XTINY, Graphics.FONT_XTINY,
                  selectedTripLabel() + (_selectedSavedTrip != null && _selectedSavedTrip.paused ?
                      " PAUSED" : " DISTANCE"), ac);
-        var distance = _tripStartAt > 0 ?
-            (_tripDistance / 1609.344).format("%.1f") : "--";
+        var distance = _trip.started() ?
+            (_trip.distance() / 1609.344).format("%.1f") : "--";
         var elapsed = 0;
         var timeText = "--";
         var average = "--";
-        var maxAlt = _maxAlt;
+        var maxAlt = _trip.maxAltitude();
         if (_selectedSavedTrip != null) {
             distance = "--";
             if (_selectedSavedTrip.started()) {
@@ -870,12 +644,12 @@ class MountainHudView extends WatchUi.View {
         fitLabel(dc, 168, 128, 104, Graphics.FONT_XTINY, Graphics.FONT_XTINY,
                  "AVG SPEED", ac);
 
-        if (_selectedSavedTrip == null && _tripStartAt > 0) {
-            elapsed = now() - _tripStartAt;
+        if (_selectedSavedTrip == null && _trip.started()) {
+            elapsed = now() - _trip.startAt();
             if (elapsed < 0) { elapsed = 0; }
             timeText = elapsedText(elapsed);
             if (elapsed > 0) {
-                average = (_tripDistance / elapsed * 2.236936).format("%.1f");
+                average = (_trip.distance() / elapsed * 2.236936).format("%.1f");
             }
         }
         fitTripText(dc, 72, 148, 82, Graphics.FONT_MEDIUM, Graphics.FONT_SMALL,

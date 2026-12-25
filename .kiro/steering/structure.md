@@ -3,12 +3,16 @@
 ## Garmin application
 
 - `manifest.xml`: Connect IQ application metadata, API floor, entry point, device products, language, and Positioning/Communications permissions. Change device support or permissions here.
-- `monkey.jungle`: Compiler paths for the manifest, Monkey C source, and resources.
+- `monkey.jungle`: Compiler paths for the manifest, Monkey C source, and resources. It does not include `test/`.
+- `test.jungle`: Overlay that adds `test/` to the source path. Use it only with `monkeyc -f "monkey.jungle;test.jungle" ... -t` for unit tests.
 - `build.sh`: CLI build entry point. It validates `vivoactive3` and `vivoactive3m`, requires `GARMIN_KEY`, and writes signed PRGs under `bin/`.
 - `source/MountainHudApp.mc`: Application entry class and input delegate. Put top-level view creation and button/tap routing here.
 - `source/Config.mc`: Compile-time weather intervals, weather enablement, bridge URL, and bridge bearer token. Do not commit real token values.
-- `source/MountainHudView.mc`: Owns the data-page cycle, coordinate-based tap regions, selected trip, and reset prompt. It filters GPS samples, maintains Trip A, draws the dashboard and data pages, and handles weather and motion-gated music requests.
-- `source/SavedTrip.mc`: Shared implementation for Trip B and Trip C persistence and accumulation (totals, active-time clock, 60 second checkpoint, reset). The view owns GPS samples and feeds both instances distance and altitude.
+- `source/MountainHudView.mc`: Owns the data-page cycle, coordinate-based tap regions, selected trip, and reset prompt. It receives GPS samples, passes them to `TripComputer`, draws the dashboard and data pages, and handles weather and motion-gated music requests.
+- `source/TripComputer.mc`: Plain Monkey C logic with no WatchUi, Graphics or Position dependency. Holds Trip A, the 5 m distance anchors, altitude filtering, grade, ascent rate, and climb. The view feeds it `[lat, lon]`, speed, altitude, a usable-fix flag, and a timestamp, and it forwards shared anchors and vertical samples to both `SavedTrip` instances.
+- `source/Geo.mc`: `Geo.distanceMeters`, the haversine distance used by `TripComputer` and the county code.
+- `test/TripComputerTest.mc`: Connect IQ `(:test)` unit tests for `TripComputer` and `SavedTrip` totals. Not part of release builds.
+- `source/SavedTrip.mc`: Shared implementation for Trip B and Trip C persistence and accumulation (totals, active-time clock, 60 second checkpoint, reset). `TripComputer` owns GPS samples and feeds both instances distance and altitude.
 - `resources/strings/strings.xml`: Application name resource.
 - `resources/drawables/drawables.xml`: Drawable declarations.
 - `resources/drawables/launcher_icon.png`: MountainHUD launcher icon.
