@@ -13,7 +13,7 @@
 - `source/WeatherRequest.mc`: Open-Meteo temperature request. Owns the pending flag, 60 s retry and 900 s refresh rules, `NET WAIT` timeout, response parsing, and the weather status label. Does not draw.
 - `source/CountyLookup.mc`: FCC county request. Owns the pending flag, 15 s minimum gap, 300 s / 50 m reuse, 500 m near-sample check, and response parsing. Does not draw.
 - `source/MusicControl.mc`: Spotify bridge command request. Owns the pending flag, 2 s cooldown, status message, and the configured check. `send()` rejects unless the caller passes `parked` as true. Does not draw.
-- `source/HudFormat.mc`: `HudFormat` module of pure text and number formatting helpers (`cardinal`, `roundInt`, `groupedWhole`, `signedWhole`, `signedGrade`, `elapsedText`).
+- `source/HudFormat.mc`: `HudFormat` module of pure text and number formatting helpers (`cardinal`, `roundInt`, `absValue`, `maxValue`, `groupedWhole`, `signedWhole`, `signedGrade`, `elapsedText`). `TripComputer` reuses `absValue` and `maxValue`.
 - `source/Geo.mc`: `Geo.distanceMeters`, the haversine distance used by `TripComputer` and the county code.
 - `test/TripComputerTest.mc`: Connect IQ `(:test)` unit tests for `TripComputer` and `SavedTrip` totals. Not part of release builds.
 - `source/SavedTrip.mc`: Shared implementation for Trip B and Trip C persistence and accumulation (totals, active-time clock, 60 second checkpoint, reset). `TripComputer` owns GPS samples and feeds both instances distance and altitude.

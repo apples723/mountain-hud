@@ -44,9 +44,6 @@ class TripComputer {
             _grade != null && _ascentRate != null;
     }
 
-    function absValue(n) { return n < 0 ? -n : n; }
-    function maxValue(a, b) { return a > b ? a : b; }
-
     function breakContinuity() {
         _sampleCoords = null;
         _sampleAt = 0;
@@ -98,8 +95,8 @@ class TripComputer {
             return false;
         }
         // Reject a large one-sample altitude step, then smooth accepted data.
-        var limit = maxValue(10.0, separation * 0.30);
-        if (absValue(rawAltitude - _filteredAlt) > limit) {
+        var limit = HudFormat.maxValue(10.0, separation * 0.30);
+        if (HudFormat.absValue(rawAltitude - _filteredAlt) > limit) {
             _altSamples = 0;
             _filteredAltAt = 0;
             return false;
@@ -150,7 +147,7 @@ class TripComputer {
                 var anchorElapsed = sampleAt - _distanceAt;
                 var anchorSpeed = anchorElapsed > 0 ? anchorDistance / anchorElapsed : 999.0;
                 var plausible = anchorSpeed >= 1.0 && anchorSpeed <= 75.0;
-                if (_speed != null && absValue(anchorSpeed - _speed) > 15.0) {
+                if (_speed != null && HudFormat.absValue(anchorSpeed - _speed) > 15.0) {
                     plausible = false;
                 }
                 if (plausible) {
@@ -203,10 +200,10 @@ class TripComputer {
 
         // Use a 30 m/5 s window and ignore less than 1.5 m of vertical noise.
         var rise = _filteredAlt - _gradeAlt;
-        if (absValue(rise) < 1.5) { rise = 0.0; }
+        if (HudFormat.absValue(rise) < 1.5) { rise = 0.0; }
         var nextGrade = 100.0 * rise / run;
         var nextRate = rise / elapsed * 196.850394;
-        if (absValue(nextGrade) > 30.0 || absValue(nextRate) > 3000.0) {
+        if (HudFormat.absValue(nextGrade) > 30.0 || HudFormat.absValue(nextRate) > 3000.0) {
             _grade = null;
             _ascentRate = null;
             _trend = null;

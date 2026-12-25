@@ -553,7 +553,8 @@ class MountainHudView extends WatchUi.View {
     function savedTripContext() { return _page == TRIP_SUMMARY && _selectedSavedTrip != null; }
     function holdTrip() {
         if (!savedTripContext()) { return false; }
-        _overlay = OVERLAY_OPTIONS;
+        // An open reset confirmation stays visible, as before. Only its timer refreshes.
+        if (_overlay != OVERLAY_CONFIRM_RESET) { _overlay = OVERLAY_OPTIONS; }
         _overlayAt = now();
         _holdArmedAt = _overlayAt;
         WatchUi.requestUpdate();
@@ -561,7 +562,7 @@ class MountainHudView extends WatchUi.View {
     }
     function menuTrip() {
         if (!savedTripContext()) { return false; }
-        _overlay = OVERLAY_OPTIONS;
+        if (_overlay != OVERLAY_CONFIRM_RESET) { _overlay = OVERLAY_OPTIONS; }
         _overlayAt = now();
         // The 2 s swallow window has always run from the latest overlay open.
         if (_holdArmedAt != null) { _holdArmedAt = _overlayAt; }

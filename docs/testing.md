@@ -20,6 +20,10 @@ These builds used hand-written, compile-only device profiles, because the offici
 
 The simulator could not run in that environment (glibc 2.38 and the GTK/WebKit libraries were missing, and there were no device simulator files). The Trip Summary A/B/C procedure, the County checks and `monkeydo` were therefore not run, and no runtime memory was measured.
 
+## Footprint after the refactor
+
+After the TripComputer, phone request, overlay and HudFormat refactor, the same SDK 9.3.1 compiler and compile-only profiles report foreground memory of 27,496 bytes (code 21,184, data 6,312) of 131,072 bytes for both targets, up 2,235 bytes from the baseline above, with a PRG size of 139,020 bytes. The default `-w` build reports 26 warnings, up from 20. All are the same "Cannot determine if container access is using container type" category plus the launcher icon, now also in `TripComputer.mc`, `Geo.mc`, `WeatherRequest.mc` and `CountyLookup.mc`. These are compiler figures, not runtime measurements.
+
 ## Unit tests
 
 `test/TripComputerTest.mc` holds Connect IQ unit tests for `TripComputer` and `SavedTrip`. They assert totals only (distance, climb, maximum altitude, and one grade range), and use the storage keys `test_trip_b` and `test_trip_c`, so simulator data in `trip_b` and `trip_c` is not touched. Release builds use `monkey.jungle` alone and do not include them. Compile and run them with:
