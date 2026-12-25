@@ -78,4 +78,4 @@ For Garmin changes, validate both target builds when the SDK and profiles are av
 
 For bridge changes, run the unit tests and test through the deployed HTTPS endpoint without logging secrets. End-to-end Spotify validation must include watch, phone-backed networking, TLS bridge, OAuth refresh, Premium account, active playback device, error responses, and automatic exit from the music screen when the motion gate closes.
 
-Follow the existing direct style: small Monkey C classes with most behavior in `MountainHudView`, compile-time constants in `HudConfig`, standard-library Python, JSON responses, narrow allowed command paths, and no unrelated dependencies or persistence.
+Follow the existing direct style: small Monkey C classes (`TripComputer`, `WeatherRequest`, `CountyLookup`, `MusicControl`, `SavedTrip`) with the view handling input and drawing, one feature-specific class per phone request instead of a generic HTTP layer, compile-time constants in `HudConfig`, standard-library Python, JSON responses, narrow allowed command paths, and no unrelated dependencies or persistence.

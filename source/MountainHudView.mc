@@ -1,7 +1,6 @@
 using Toybox.WatchUi;
 using Toybox.Graphics;
 using Toybox.Position;
-using Toybox.Communications;
 using Toybox.System;
 using Toybox.Time;
 using Toybox.Timer;
@@ -26,22 +25,10 @@ class MountainHudView extends WatchUi.View {
     var _coords = null;
     var _fixAt = 0;
     var _quality = 0;
-    var _temp = null;
-    var _weatherAt = 0;
-    var _attemptAt = 0;
-    var _weatherPending = false;
-    var _weatherMessage = "WAIT GPS";
-    var _countyCoords = null; // Snapshot for the serialized request, never stored.
-    var _countyName = null;
-    var _countyState = null;
-    var _countyAttemptAt = 0;
-    var _countyPending = false;
-    var _countyStatus = "Locating...";
 
-    var _musicPending = false;
-    var _musicMessage = "Parked use only";
-    var _lastMusicAt = 0;
-
+    var _weather;
+    var _county;
+    var _music;
     var _trip;
     var _tripB;
     var _tripC;
@@ -57,6 +44,9 @@ class MountainHudView extends WatchUi.View {
         _tripB = new SavedTrip("trip_b");
         _tripC = new SavedTrip("trip_c");
         _trip = new TripComputer([_tripB, _tripC]);
+        _weather = new WeatherRequest(method(:onWeatherChanged));
+        _county = new CountyLookup(method(:onCountyChanged));
+        _music = new MusicControl(method(:onMusicChanged));
     }
 
     function onShow() as Void {
@@ -115,17 +105,8 @@ class MountainHudView extends WatchUi.View {
 
     function tick() as Void {
         if (!_shown) { return; }
-        if (_weatherPending && now() - _attemptAt > 90) {
-            // Keep request serialized: late callback can still arrive.
-            _weatherMessage = "NET WAIT";
-        }
-        if (HudConfig.WEATHER_ENABLED && !_weatherPending && phone() &&
-            fresh() && _coords != null &&
-            now() - _attemptAt >= HudConfig.WEATHER_RETRY_SECONDS &&
-            (_weatherAt == 0 || now() - _weatherAt >= HudConfig.WEATHER_SECONDS)) {
-            requestWeather();
-        }
-        if (_page == COUNTY) { updateCounty(); }
+        _weather.tick(now(), fresh(), phone(), _coords);
+        if (_page == COUNTY) { _county.update(now(), fresh(), phone(), _coords); }
         if (_holdArmed && now() - _resetConfirmAt >= 2) { _holdArmed = false; }
         if ((_resetConfirm || _optionsOpen) && now() - _resetConfirmAt >= 10) {
             _resetConfirm = false;
@@ -139,93 +120,14 @@ class MountainHudView extends WatchUi.View {
         WatchUi.requestUpdate();
     }
 
-    function requestWeather() {
-        _attemptAt = now();
-        _weatherPending = true;
-        _weatherMessage = "FETCHING";
-        var params = {
-            "latitude" => _coords[0].format("%.4f"),
-            "longitude" => _coords[1].format("%.4f"),
-            "current" => "temperature_2m",
-            "temperature_unit" => "fahrenheit",
-            "forecast_days" => "1"
-        };
-        try {
-            Communications.makeWebRequest(
-                "https://api.open-meteo.com/v1/forecast", params,
-                { :method => Communications.HTTP_REQUEST_METHOD_GET,
-                  :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON },
-                method(:onWeather));
-        } catch (e) {
-            _weatherPending = false;
-            _weatherMessage = "NET ERROR";
-        }
-    }
-
-    function onWeather(
-        code as Lang.Number,
-        data as Communications.ContentType or Null
-    ) as Void {
-        _weatherPending = false;
-        _weatherMessage = "NET ERROR";
-        if (code == 200 && data instanceof Lang.Dictionary) {
-            var current = data["current"];
-            if (current instanceof Lang.Dictionary && current["temperature_2m"] != null) {
-                var value = current["temperature_2m"];
-                if (value instanceof Lang.Number || value instanceof Lang.Float || value instanceof Lang.Double) {
-                    _temp = value;
-                    _weatherAt = now();
-                    _weatherMessage = "ONLINE";
-                }
-            }
-        }
+    function onWeatherChanged() as Void {
         if (_shown) { WatchUi.requestUpdate(); }
     }
-
-    function nearCountySample() {
-        return _countyCoords != null && _coords != null &&
-            Geo.distanceMeters(_countyCoords, _coords) <= 500;
-    }
-
-    function updateCounty() {
-        if (!HudConfig.COUNTY_ENABLED || _countyPending || !fresh() || !phone()) { return; }
-        var age = now() - _countyAttemptAt;
-        if (age >= 0 && age < 15) { return; }
-        if (_countyName != null && nearCountySample() && age >= 0 && age < 300 &&
-            Geo.distanceMeters(_countyCoords, _coords) < 50) { return; }
-        _countyCoords = _coords;
-        _countyAttemptAt = now();
-        _countyName = null;
-        _countyState = null;
-        _countyPending = true;
-        _countyStatus = "Looking up...";
-        try {
-            Communications.makeWebRequest("https://geo.fcc.gov/api/census/block/find",
-                { "latitude" => _countyCoords[0].format("%.4f"),
-                  "longitude" => _countyCoords[1].format("%.4f"), "format" => "json" },
-                { :method => Communications.HTTP_REQUEST_METHOD_GET,
-                  :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON },
-                method(:onCounty));
-        } catch (e) {
-            _countyPending = false;
-            _countyStatus = "Unavailable";
-        }
-    }
-
-    function onCounty(code as Lang.Number, data as Communications.ContentType or Null) as Void {
-        _countyPending = false;
-        _countyStatus = "Unavailable";
-        if (code == 200 && data instanceof Lang.Dictionary) {
-            var county = data["County"];
-            var state = data["State"];
-            if (county instanceof Lang.Dictionary && state instanceof Lang.Dictionary &&
-                county["name"] instanceof Lang.String && county["name"].length() > 0 &&
-                state["code"] instanceof Lang.String && state["code"].length() == 2) {
-                _countyName = county["name"];
-                _countyState = state["code"];
-            }
-        }
+    function onCountyChanged() as Void {
         if (_shown && _page == COUNTY) { WatchUi.requestUpdate(); }
+    }
+    function onMusicChanged() as Void {
+        if (_shown) { WatchUi.requestUpdate(); }
     }
 
     function cardinal(angle) {
@@ -310,16 +212,6 @@ class MountainHudView extends WatchUi.View {
         var minutes = ((seconds % 3600) / 60).toNumber();
         return hours.format("%d") + ":" + minutes.format("%02d");
     }
-    function weatherState() {
-        var wx = _weatherMessage;
-        if (!HudConfig.WEATHER_ENABLED) { wx = "DISABLED"; }
-        else if (!phone()) { wx = _temp == null ? "OFFLINE" : "CACHED"; }
-        else if (_temp != null && now() - _weatherAt >= 1800) { wx = "STALE"; }
-        else if (_temp != null && !_weatherPending && _weatherMessage == "ONLINE") {
-            wx = ((now() - _weatherAt) / 60).toNumber().format("%d") + "m AGO";
-        }
-        return wx;
-    }
     function gpsStatus() {
         return !fresh() ? "GPS WAIT" :
             (_quality >= Position.QUALITY_USABLE ? "GPS OK" : "GPS LOW");
@@ -387,16 +279,10 @@ class MountainHudView extends WatchUi.View {
         label(dc, 72, 105, Graphics.FONT_XTINY, "ELEV FT", ac);
         label(dc, 170, 105, Graphics.FONT_XTINY, "OUTSIDE F", ac);
         var elev = (fresh() && _alt != null) ? roundInt(_alt * 3.28084).format("%d") : "--";
-        var temp = (_temp != null) ? roundInt(_temp).format("%d") : "--";
+        var temp = (_weather.temperature() != null) ? roundInt(_weather.temperature()).format("%d") : "--";
         label(dc, 72, 124, Graphics.FONT_MEDIUM, elev, fg);
         label(dc, 170, 124, Graphics.FONT_MEDIUM, temp, fg);
-        var wx = _weatherMessage;
-        if (!HudConfig.WEATHER_ENABLED) { wx = "DISABLED"; }
-        else if (!phone()) { wx = _temp == null ? "OFFLINE" : "CACHED"; }
-        else if (_temp != null && now() - _weatherAt >= 1800) { wx = "STALE"; }
-        else if (_temp != null && !_weatherPending && _weatherMessage == "ONLINE") {
-            wx = ((now() - _weatherAt) / 60).toNumber().format("%d") + "m AGO";
-        }
+        var wx = _weather.state(now(), phone());
         label(dc, 170, 154, Graphics.FONT_XTINY, wx, ac);
         label(dc, 72, 154, Graphics.FONT_XTINY, fresh() ? "GPS" : "NO FIX", ac);
         line(dc, 36, 174, 204, 174);
@@ -454,7 +340,7 @@ class MountainHudView extends WatchUi.View {
         fitLabel(dc, 168, 136, 104, Graphics.FONT_XTINY, Graphics.FONT_XTINY,
                  "OUTSIDE", ac);
         var elevation = fresh() && _alt != null ? groupedWhole(_alt * 3.28084) : "--";
-        var temperature = _temp != null ? groupedWhole(_temp) + "°F" : "--";
+        var temperature = _weather.temperature() != null ? groupedWhole(_weather.temperature()) + "°F" : "--";
         fitLabel(dc, 72, 151, 82, Graphics.FONT_MEDIUM, Graphics.FONT_SMALL,
                  elevation, fg);
         fitLabel(dc, 168, 151, 82, Graphics.FONT_MEDIUM, Graphics.FONT_SMALL,
@@ -462,7 +348,7 @@ class MountainHudView extends WatchUi.View {
         fitLabel(dc, 72, 181, 82, Graphics.FONT_XTINY, Graphics.FONT_XTINY,
                  "FT", ac);
         fitLabel(dc, 168, 181, 82, Graphics.FONT_XTINY, Graphics.FONT_XTINY,
-                 weatherState(), ac);
+                 _weather.state(now(), phone()), ac);
         var status = gpsStatus() + " • " + (phone() ? "PHONE OK" : "PHONE OFF");
         fitLabel(dc, 120, 200, 170, Graphics.FONT_XTINY, Graphics.FONT_XTINY,
                  status, mint());
@@ -471,16 +357,16 @@ class MountainHudView extends WatchUi.View {
 
     function drawCountyPage(dc) {
         var live = fresh() && _coords != null;
-        var name = _countyStatus;
+        var name = _county.status();
         var title = "COUNTY";
         if (!HudConfig.COUNTY_ENABLED) { name = "Lookup off"; }
         else if (!live) { name = "Waiting for GPS"; }
         else if (!phone()) { name = "Phone offline"; }
-        else if (_countyName != null) {
+        else if (_county.name() != null) {
             name = "Updating...";
-            if (nearCountySample()) {
-                name = _countyName;
-                title += " / " + _countyState;
+            if (_county.nearSample(_coords)) {
+                name = _county.name();
+                title += " / " + _county.stateCode();
             }
         }
         label(dc, 120, 12, Graphics.FONT_XTINY, title, accent());
@@ -689,9 +575,6 @@ class MountainHudView extends WatchUi.View {
         label(dc, 120, 178, Graphics.FONT_XTINY, "BACK TO CANCEL", accent());
     }
 
-    function musicConfigured() {
-        return HudConfig.MUSIC_URL.length() > 0 && HudConfig.MUSIC_TOKEN.length() > 0;
-    }
     function parked() {
         // This is only a conservative motion gate, NOT proof the vehicle is parked.
         return fresh() && _speed != null && _speed < 0.5;
@@ -734,7 +617,7 @@ class MountainHudView extends WatchUi.View {
     function togglePage() {
         cancelReset();
         if (_page == MUSIC) { _page = DASH; }
-        else if (musicConfigured() && parked()) { _page = MUSIC; }
+        else if (_music.configured() && parked()) { _page = MUSIC; }
         else { _light = !_light; }
         WatchUi.requestUpdate();
     }
@@ -782,9 +665,9 @@ class MountainHudView extends WatchUi.View {
         } else if (_page == MUSIC) {
             if (y >= 182 || y < 55) { _page = DASH; }
             else if (parked() && y >= 58 && y < 110) {
-                sendMusic(x < 120 ? "previous" : "next");
+                _music.send(x < 120 ? "previous" : "next", parked(), phone(), now());
             } else if (parked() && y >= 118 && y < 170) {
-                sendMusic(x < 120 ? "play" : "pause");
+                _music.send(x < 120 ? "play" : "pause", parked(), phone(), now());
             }
         } else if (_page == TRIP_SUMMARY) {
             if (_selectedSavedTrip == null) { _selectedSavedTrip = _tripB; }
@@ -801,39 +684,12 @@ class MountainHudView extends WatchUi.View {
         button(dc, 124, 58, "NEXT");
         button(dc, 30, 118, "PLAY");
         button(dc, 124, 118, "PAUSE");
-        label(dc, 120, 174, Graphics.FONT_XTINY, _musicMessage, colorFg());
+        label(dc, 120, 174, Graphics.FONT_XTINY, _music.message(), colorFg());
         label(dc, 120, 199, Graphics.FONT_XTINY, "BACK TO HUD", accent());
     }
     function button(dc, x, y, name) {
         dc.setColor(accent(), Graphics.COLOR_TRANSPARENT);
         dc.drawRectangle(x, y, 86, 50);
         label(dc, x + 43, y + 12, Graphics.FONT_SMALL, name, colorFg());
-    }
-    function sendMusic(command) {
-        if (!parked() || !musicConfigured() || _musicPending) { return; }
-        if (!phone()) { _musicMessage = "PHONE OFF"; return; }
-        if (now() - _lastMusicAt < 2) { return; }
-        _lastMusicAt = now();
-        _musicPending = true;
-        _musicMessage = "SENDING";
-        try {
-            Communications.makeWebRequest(
-                HudConfig.MUSIC_URL + "/v1/music/" + command, {},
-                { :method => Communications.HTTP_REQUEST_METHOD_POST,
-                  :headers => {"Authorization" => "Bearer " + HudConfig.MUSIC_TOKEN},
-                  :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON },
-                method(:onMusicResponse));
-        } catch (e) {
-            _musicPending = false;
-            _musicMessage = "NET ERROR";
-        }
-    }
-    function onMusicResponse(
-        code as Lang.Number,
-        data as Communications.ContentType or Null
-    ) as Void {
-        _musicPending = false;
-        _musicMessage = code == 200 ? "COMMAND SENT" : "ERROR " + code.format("%d");
-        if (_shown) { WatchUi.requestUpdate(); }
     }
 }
