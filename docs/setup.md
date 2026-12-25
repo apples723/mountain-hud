@@ -26,6 +26,23 @@ export GARMIN_KEY="/absolute/path/outside/repo/developer_key.der"
 ./build.sh vivoactive3m
 ```
 
+The SDK Manager (or the SDK's per-version Linux zip, listed at <https://developer.garmin.com/downloads/connect-iq/sdks/sdks.json>) supplies the compiler. Device profiles for `vivoactive3` and `vivoactive3m` come from SDK Manager, and downloading them requires signing in with a Garmin account.
+
+For a headless build you can generate a throwaway key and keep it outside the repository:
+
+```bash
+openssl genrsa -out key.pem 4096
+openssl pkcs8 -topk8 -inform PEM -outform DER -in key.pem -out developer_key.der -nocrypt
+```
+
+To read compiler memory use, add `--build-stats 0`. It prints code, data and total bytes against the device's app memory limit:
+
+```bash
+monkeyc -f monkey.jungle -d vivoactive3 -y "$GARMIN_KEY" -o bin/MountainHUD-vivoactive3.prg --build-stats 0
+```
+
+Keep the `-o bin/MountainHUD-<target>.prg` name when comparing numbers, because the data figure changes with the output path length. `-w` adds compiler warnings.
+
 Use the actual SDK path configured in SDK Manager. On Windows, the VS Code procedure is easiest, or use the SDK's monkeyc command directly with the same options from build.sh.
 
 ## Sideload to the device

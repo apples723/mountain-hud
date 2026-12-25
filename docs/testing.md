@@ -12,6 +12,14 @@ On each target, swipe up from Road Grade to County (third dot), then up to Trip 
 
 Disconnect the phone: the county should read `Phone offline`, while coordinates, speed and watch time continue. Stop GPS updates for more than eight seconds: coordinates, speed and heading should become `--`, with time still visible. With fresh updates but speed below 2 m/s, only heading should be suppressed. Verify that long county names fit in both themes.
 
+## Recorded build baseline
+
+On 2026-12-25, the SDK 9.3.1 command-line compiler built the unmodified app (commit `0f29a66`) for both `vivoactive3` and `vivoactive3m`. The compiler reported foreground memory of 25,261 bytes (code 20,053, data 5,208) of 131,072 bytes, and a PRG size of 135,628 bytes. The build produced 20 warnings: 19 "Cannot determine if container access is using container type" in `MountainHudView.mc` and one launcher icon scaled from 40x33 to 40x40. The Python bridge tests (6) passed.
+
+These builds used hand-written, compile-only device profiles, because the official profiles require a Garmin login. They check syntax, types and API symbols, but not real memory limits, fonts or firmware behavior.
+
+The simulator could not run in that environment (glibc 2.38 and the GTK/WebKit libraries were missing, and there were no device simulator files). The Trip Summary A/B/C procedure, the County checks and `monkeydo` were therefore not run, and no runtime memory was measured.
+
 ## Other checks
 
 - A prior revision of the Garmin app was built successfully, sideloaded, and launched on a physical original vívoactive 3 (`vivoactive3`). The speed-display revision compiled successfully for both configured targets, and its dashboard footer was visually checked and confirmed readable. These prior results do not validate the added heading, grade, or trip pages, every dashboard behavior, physical vívoactive 3 Music (`vivoactive3m`) compatibility, or Spotify.
