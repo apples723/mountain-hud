@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Security:** The signing key file `developer_key` is no longer tracked, and `.gitignore` now excludes `developer_key`, `*.der`, `*.pem`, `.env`, and `tokens.json`. Untracking does not remove the file from Git history (it was added in `2e235a5`), so treat that key as exposed. Because a Connect IQ app signed with a different key is a different publisher identity for sideloaded updates and stored data, consider the consequences before rotating; this change does not rotate it.
+- **Security:** The signing key file `developer_key` is no longer tracked, and `.gitignore` now excludes `developer_key`, `*.der`, `*.pem`, `.env`, and `tokens.json`. Untracking does not remove the file from Git history (it was added in `2e235a5`), so treat that key as exposed. Garmin expects updates to an app to be signed with the same key, so check the update implications for your install before rotating; this change does not rotate it.
 - **Trip C:** Tap Trip Summary to cycle A → B → C → A. A still tracks the current session, and B keeps its saved totals. C starts empty and works like B across app restarts. Hold B or C and confirm to reset only the selected counter. See the [trip guide](docs/trips.md).
 - **Pause B and C:** Hold B or C to open an options screen with Pause/Resume and Reset. A paused trip stops counting time, distance, climb, and max elevation, and stays paused across restarts.
 
