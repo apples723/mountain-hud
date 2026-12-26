@@ -20,7 +20,7 @@ CLI alternative (macOS/Linux, after installing SDK and device profiles):
 
 ```bash
 export PATH="/absolute/path/to/connectiq-sdk/bin:$PATH"
-export GARMIN_KEY="developer_key.der"
+export GARMIN_KEY="/absolute/path/outside/repo/developer_key.der"
 ./build.sh vivoactive3
 # For the Music model:
 ./build.sh vivoactive3m
