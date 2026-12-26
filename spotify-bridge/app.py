@@ -110,11 +110,11 @@ def create_app(spotify=None, bridge_token=None):
                 status = spotify.command(action)
             except (URLError, OSError, ValueError, KeyError):
                 return respond(502, error="spotify unavailable")
-            if status == 204:
+            if 200 <= status < 300:
                 return respond(200, ok=True)
             if status in (401,403,404,429):
                 return respond(status, error="spotify rejected command", spotify_status=status)
-            return respond(502, error="unexpected spotify response")
+            return respond(502, error="unexpected spotify response", spotify_status=status)
         finally:
             gate.release()
     return app

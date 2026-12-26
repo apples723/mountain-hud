@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- **Spotify commands:** The bridge now accepts all successful Spotify HTTP statuses instead of only 204 and reports the status for unexpected responses.
+- **Spotify bridge:** Added a [Docker Compose deployment option](docs/spotify.md#docker-compose-alternative) for use behind the host HTTPS proxy.
 
 - **Security:** The signing key file `developer_key` is no longer tracked, and `.gitignore` now excludes `developer_key`, `*.der`, `*.pem`, `.env`, and `tokens.json`. Untracking does not remove the file from Git history (it was added in `2e235a5`), so treat that key as exposed. Garmin expects updates to an app to be signed with the same key, so check the update implications for your install before rotating; this change does not rotate it.
 - **Docs:** Headless SDK CLI build and memory-stats instructions, plus the recorded compile baseline in [testing](docs/testing.md).

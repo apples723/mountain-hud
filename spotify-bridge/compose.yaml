@@ -1,0 +1,17 @@
+services:
+  spotify-bridge:
+    build:
+      context: .
+      platforms:
+        - linux/amd64
+    image: dkr.cidrs.net/spotify-bridge
+    restart: unless-stopped
+    user: "${BRIDGE_UID:-10001}:${BRIDGE_GID:-10001}"
+    ports:
+      - "127.0.0.1:8787:8787"
+    environment:
+      SPOTIFY_CLIENT_ID: ${SPOTIFY_CLIENT_ID:?Set SPOTIFY_CLIENT_ID}
+      SPOTIFY_CLIENT_SECRET: ${SPOTIFY_CLIENT_SECRET:?Set SPOTIFY_CLIENT_SECRET}
+      HUD_BRIDGE_TOKEN: ${HUD_BRIDGE_TOKEN:?Set HUD_BRIDGE_TOKEN}
+    volumes:
+      - ./data:/data

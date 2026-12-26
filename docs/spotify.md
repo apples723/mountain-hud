@@ -36,6 +36,20 @@ pip install -r requirements.txt
 gunicorn --workers 1 --threads 2 --bind 127.0.0.1:8787 'app:create_app()'
 ```
 
+### Docker Compose alternative
+From `spotify-bridge/` on the Docker host, supply `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, and `HUD_BRIDGE_TOKEN` through the shell environment or a private `.env` file (mode `0600`). Use a strong random bridge token of at least 32 characters. Credentials are not part of the image.
+
+Compose stores the token at `spotify-bridge/data/tokens.json`. From `spotify-bridge/`, run `mkdir -p -m 700 data` and place your authorized `tokens.json` inside it before the first start. If you do not have a token yet, complete the authorization step above first. Keep the file mode `0600`. The volume maps `./data` to `/data` so the bridge can replace the file when Spotify rotates the token.
+
+Start the service as the file owner so it can read and update the private token:
+
+```bash
+BRIDGE_UID="$(id -u)" BRIDGE_GID="$(id -g)" docker compose up --build -d
+```
+
+For plain `docker compose up -d` on later starts, set `BRIDGE_UID` and `BRIDGE_GID` once in `.env` to the numeric output of `id -u` and `id -g`. `docker compose down` leaves `data/` in place. The bridge publishes only `127.0.0.1:8787`; configure the host HTTPS proxy below for phone access.
+
+### HTTPS proxy and playback check
 Example Caddy configuration (only if Caddy runs on that same host; otherwise use a private reachable upstream with firewall restrictions):
 
 ```caddyfile
@@ -53,7 +67,7 @@ curl -X POST https://hud.example.com/v1/music/pause \
   -H "Authorization: Bearer ${HUD_BRIDGE_TOKEN}"
 ```
 
-Expected response: `{"ok": true}`. The bridge sends commands to Spotify, refreshes access tokens automatically, and does not accept arbitrary API paths. Authentication failures and Spotify's 403/404/429 responses appear as error codes on the watch. A 404 can indicate an inactive Spotify playback device; 403 may indicate missing permission, Premium, or app access.
+Any Spotify 2xx response returns `{"ok": true}` from the bridge. If the bridge reports `unexpected spotify response`, `spotify_status` identifies the upstream HTTP status. The bridge sends commands to Spotify, refreshes access tokens automatically, and does not accept arbitrary API paths. Authentication failures and Spotify's 403/404/429 responses appear as error codes on the watch. A 404 can indicate an inactive Spotify playback device; 403 may indicate missing permission, Premium, or app access.
 
 ## Enable on the Garmin
 

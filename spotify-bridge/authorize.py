@@ -35,9 +35,9 @@ class Callback(BaseHTTPRequestHandler):
         self.wfile.write(b"Authorization received. Return to your terminal.")
 
 def main():
-    client = os.environ["SPOTIFY_CLIENT_ID"]
-    secret = os.environ["SPOTIFY_CLIENT_SECRET"]
-    path = Path(os.getenv("TOKEN_FILE", "tokens.json"))
+    client = "e7ac4849eb6046408eeebc528f376935" #os.environ["SPOTIFY_CLIENT_ID"]
+    secret = "4144026bf978405ea69b5fec8ba3143f" # os.environ["SPOTIFY_CLIENT_SECRET"]
+    path = "tokens.json"
     url = "https://accounts.spotify.com/authorize?" + urlencode({
         "client_id": client, "response_type": "code", "redirect_uri": REDIRECT,
         "scope": "user-modify-playback-state", "state": state,

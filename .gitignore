@@ -8,5 +8,6 @@ developer_key
 # Spotify bridge secrets and local state
 .env
 tokens.json
+spotify-bridge/data/
 spotify-bridge/.venv/
 __pycache__/
