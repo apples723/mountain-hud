@@ -6,7 +6,7 @@
 - `monkey.jungle` maps `manifest.xml`, `source/`, and `resources/` into the build.
 - Positioning supplies continuous GPS data. Communications uses Garmin's phone-backed HTTPS path for Open-Meteo and the optional Spotify bridge.
 - The bridge is a Python 3.10+ standard-library WSGI application. Gunicorn is its only production dependency.
-- Bridge tests use `unittest` and mock Spotify; there is no Monkey C automated test suite.
+- Bridge tests use `unittest` and mock Spotify; Monkey C unit tests for `TripComputer` live in `test/` and are built with `test.jungle`.
 
 ## Build and test commands
 
@@ -27,6 +27,14 @@ monkeyc -f monkey.jungle -d vivoactive3 -y "$GARMIN_KEY" -o bin/MountainHUD-vivo
 ```
 
 `build.sh` accepts only those two device IDs, allows `MONKEYC` to override the compiler executable, and writes `bin/MountainHUD-<target>.prg`. The VS Code alternatives are **Run Without Debugging** for a simulator and **Monkey C: Build for Device** for a signed physical-device build.
+
+Compile the Monkey C unit tests, then run them in the simulator:
+
+```bash
+monkeyc -f "monkey.jungle;test.jungle" -d vivoactive3 -y "$GARMIN_KEY" -o bin/MountainHUD-vivoactive3-test.prg -t
+connectiq &
+monkeydo bin/MountainHUD-vivoactive3-test.prg vivoactive3 -t
+```
 
 Run the bridge tests from the repository root:
 
