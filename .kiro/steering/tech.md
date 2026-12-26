@@ -19,6 +19,13 @@ export GARMIN_KEY="/absolute/path/to/developer_key.der"
 ./build.sh vivoactive3m
 ```
 
+To read compiler memory use (keep the output name, since the data figure depends on the path length), and to list warnings:
+
+```bash
+monkeyc -f monkey.jungle -d vivoactive3 -y "$GARMIN_KEY" -o bin/MountainHUD-vivoactive3.prg --build-stats 0
+monkeyc -f monkey.jungle -d vivoactive3 -y "$GARMIN_KEY" -o bin/MountainHUD-vivoactive3.prg -w
+```
+
 `build.sh` accepts only those two device IDs, allows `MONKEYC` to override the compiler executable, and writes `bin/MountainHUD-<target>.prg`. The VS Code alternatives are **Run Without Debugging** for a simulator and **Monkey C: Build for Device** for a signed physical-device build.
 
 Run the bridge tests from the repository root:
