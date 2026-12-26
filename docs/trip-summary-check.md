@@ -17,6 +17,6 @@ Use the Garmin simulator to test the full input path. Calling `MountainHudView.t
 
 For the earlier A/B-only procedure at `e91f0d4`, builds made with SDK 9.3.1 passed this check in the SDK 9.3.0 simulator. The outside tap preserved 0.3 mi on `vivoactive3` (API 3.1.6) and 0.4 mi on `vivoactive3m` (API 3.2.0). The inside tap cleared only B. The simulated side button did not change the selected trip or theme.
 
-The expanded A/B/C procedure has not yet been run. For everyday controls and storage behavior, see [Trips A, B, and C](trips.md).
+The expanded A/B/C procedure has not yet been run. When running it, also hold (or press Menu) while `TAP TO CONFIRM` is showing: the confirmation should stay and its 10-second timer restart, and a tap shortly after the hold release is ignored for about 2 seconds. A later tap inside the box should reset and a tap outside should cancel, with no pause or resume side effect. The overlay state and button hit-test code was refactored after that, so the A/B/C procedure must be rerun on both profiles. It has not been run for this refactor. For everyday controls and storage behavior, see [Trips A, B, and C](trips.md).
 
 [Back to README](../README.md)

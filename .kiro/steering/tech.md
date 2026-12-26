@@ -66,7 +66,7 @@ Use one worker because locking, rate limiting, and access-token caching are proc
 
 ## Watch input and storage
 
-Both target profiles map a face tap to Select before dispatching the raw tap. Keep `MountainHudDelegate.onSelect()` returning `false`: handling Select suppresses `onTap()` and loses the coordinates needed to switch trips and confirm or cancel a reset. Route coordinates to `MountainHudView.tap()` once. When changing input, run the [Trip Summary simulator check](../../docs/trip-summary-check.md) on both profiles using the face, not a direct call to the view.
+Both target profiles map a face tap to Select before dispatching the raw tap. Keep `MountainHudDelegate.onSelect()` returning `false`: handling Select suppresses `onTap()` and loses the coordinates needed to switch trips and confirm or cancel a reset. Route coordinates to `MountainHudView.tap()` once. The saved-trip overlay is one `_overlay` state in the view, and its button rectangles are shared by drawing and hit tests. When changing input, run the [Trip Summary simulator check](../../docs/trip-summary-check.md) on both profiles using the face, not a direct call to the view.
 
 Each `SavedTrip` instance owns a separate versioned dictionary (`trip_b` or `trip_c`) in `Application.Storage`. It stores `version`, `distance_m`, `active_s`, `climb_m`, and nullable `max_elevation_m`. Keep GPS anchors and the selected trip out of this record. A reset checkpoints only the selected saved trip immediately and leaves both other counters alone.
 
